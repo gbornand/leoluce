@@ -4536,7 +4536,7 @@ function quandControle(e) {
   const auj = todayISO();
   if (e.debut <= auj && e.fin >= auj) return { cls: "ct-maintenant", txt: "cette semaine" };
   const jours = Math.round((Date.parse(e.debut + "T12:00:00") - Date.parse(auj + "T12:00:00")) / 86400000);
-  if (jours <= 7) return { cls: "ct-bientot", txt: jours <= 1 ? "lundi prochain" : `dans ${jours} jours` };
+  if (jours <= 7) return { cls: "ct-bientot", txt: jours === 1 ? "demain" : `dans ${jours} jours` };
   if (jours <= 21) return { cls: "ct-proche", txt: `dans ${Math.round(jours / 7)} semaine${jours >= 11 ? "s" : ""}` };
   return { cls: "", txt: `le ${dateFr(e.debut, { day: "numeric", month: "long" })}` };
 }
@@ -4548,7 +4548,9 @@ function libelleControle(e) {
 function controleProche(liste, matiere) {
   const auj = todayISO();
   const dans7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-  return liste.find(e => e.matiere === matiere && e.fin >= auj && e.debut <= dans7) || null;
+  const candidats = liste.filter(e => e.matiere === matiere && e.fin >= auj && e.debut <= dans7);
+  candidats.sort((a, b) => a.debut.localeCompare(b.debut));
+  return candidats[0] || null;
 }
 
 async function afficherBandeauControle() {
