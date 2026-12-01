@@ -570,6 +570,26 @@ body {
   box-shadow: 0 10px 30px rgba(30,20,90,.35); transition: opacity .5s, transform .5s;
 }
 .toast-out { opacity: 0; transform: translate(-50%, 12px); }
+.mot-jour {
+  position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 210;
+  width: min(460px, calc(100vw - 32px)); display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: linear-gradient(135deg, #6f7ff2, #c86fd8); color: #fff; padding: 14px 18px; border-radius: 20px;
+  box-shadow: 0 12px 34px rgba(91,60,200,.35); cursor: pointer;
+  animation: motJourIn .55s cubic-bezier(.2,1.4,.4,1) both; transition: opacity .4s, transform .4s;
+}
+.mot-jour-emoji { font-size: 30px; line-height: 1; }
+.mot-jour-texte { flex: 1; min-width: 180px; font-weight: 800; font-size: 15px; line-height: 1.35; }
+.mot-jour-btn { border: none; background: #fff; color: #5b3cc8; font: inherit; font-weight: 900; font-size: 14px; padding: 8px 14px; border-radius: 999px; cursor: pointer; margin-left: auto; }
+.mot-jour-out { opacity: 0; transform: translate(-50%, -16px); }
+@keyframes motJourIn { from { opacity: 0; transform: translate(-50%, -24px) scale(.95); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mot-jour { animation: none; } }
+.mot-jour-maman { background: linear-gradient(135deg, #ff8fb1, #c86fd8); }
+.mot-jour-signe { display: block; font-weight: 700; font-size: 13px; opacity: .9; margin-top: 4px; font-style: italic; }
+.dash-mot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff4f8; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; }
+.dash-mot-texte { flex: 1; min-width: 160px; font-size: 14px; }
+.dash-mot .btn-ghost-small { margin-left: auto; }
+.mot-parent-texte { width: 100%; font: inherit; font-size: 15px; padding: 12px; border-radius: 14px; border: 2px solid #e4def9; resize: vertical; }
+.mot-parent-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
 
 /* S'ENTRAÎNER */
 .train-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }

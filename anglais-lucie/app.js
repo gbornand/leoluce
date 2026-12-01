@@ -311,6 +311,7 @@ onAuthStateChanged(auth, async (user) => {
   choisirContexte(profil.eleves.some(e => e.uid === memo) ? memo : profil.eleves[0].uid, null);
   const ongletDepart = document.querySelector(`.tab-btn[data-tab="${estParent() ? "dashboard" : "accueil"}"]`);
   if (!ongletDepart.hidden) ongletDepart.click();
+  motDuJour();
 });
 
 // ------------------------------------------------------------
@@ -2005,6 +2006,151 @@ function toast(texte) {
   document.body.appendChild(t);
   setTimeout(() => t.classList.add("toast-out"), 3200);
   setTimeout(() => t.remove(), 3800);
+}
+
+// ------------------------------------------------------------
+// MOT DU JOUR : bulle d'encouragement à la connexion, une fois par jour et par enfant
+// ------------------------------------------------------------
+function auHasard(liste) { return liste[Math.floor(Math.random() * liste.length)]; }
+function ecartJours(isoA, isoB) { return Math.round((Date.parse(isoB + "T12:00:00") - Date.parse(isoA + "T12:00:00")) / 86400000); }
+function nomMatiereMsg(e) {
+  const nom = e.matiere ? (MATIERES_UI[e.matiere]?.nom || e.libelle) : e.libelle;
+  return nom === "SVT" ? nom : nom.toLowerCase();
+}
+function deMat(m) { return /^[aeiouyhéè]/i.test(m) ? `d'${m}` : `de ${m}`; }
+
+async function motDuJour() {
+  if (estParent()) return;
+  const eleve = eleveCourant;
+  const auj = todayISO();
+  let motMaman = null;
+  try {
+    const snap = await getDoc(doc(db, "echeancesRevisions", eleve));
+    motMaman = snap.exists() ? snap.data().motParent || null : null;
+  } catch (err) { console.error("Mot de maman", err); }
+  if (eleve !== eleveCourant || estParent()) return;
+  if (motMaman?.texte && lireLocal(`mot-maman-${eleve}`) !== motMaman.le) {
+    ecrireLocal(`mot-maman-${eleve}`, motMaman.le);
+    afficherBulleMot({ emoji: "💌", texte: motMaman.texte, signature: "Maman", duree: 15000 });
+    return;
+  }
+  if (lireLocal(`mot-jour-${eleve}`) === auj) return;
+  let reponses = [], echeances = [];
+  try {
+    const [repSnap, liste] = await Promise.all([
+      getDocs(query(collection(db, "reponsesAnglais"), where("eleve", "==", eleve))),
+      echeancesDe(eleve),
+    ]);
+    reponses = repSnap.docs.map(d => d.data());
+    echeances = liste;
+  } catch (err) { console.error("Mot du jour", err); }
+  if (eleve !== eleveCourant || estParent()) return;
+
+  const jours = new Set(reponses.map(r => r.date).filter(Boolean));
+  const faitAuj = jours.has(auj);
+  let serie = 0;
+  const d = new Date();
+  if (!faitAuj) d.setDate(d.getDate() - 1);
+  while (jours.has(d.toISOString().slice(0, 10))) { serie += 1; d.setDate(d.getDate() - 1); }
+  if (serie !== serieCourante) majSerie(serie, faitAuj);
+  const dernier = [...jours].sort().pop();
+  const pause = dernier ? ecartJours(dernier, auj) : 0;
+
+  const msg = choisirMotDuJour({ eleve, auj, serie, faitAuj, pause, echeances });
+  if (!msg) return;
+  ecrireLocal(`mot-jour-${eleve}`, auj);
+  if (msg.cleVue) ecrireLocal(msg.cleVue, "1");
+  afficherBulleMot(msg);
+}
+
+function choisirMotDuJour({ eleve, auj, serie, faitAuj, pause, echeances }) {
+  const allerA = m => m && MATIERES_UI[m] ? { label: `${MATIERES_UI[m].emoji} On y va`, matiere: m } : null;
+
+  const aVenir = echeances.filter(e => e.debut > auj && ecartJours(auj, e.debut) <= 3).sort((a, b) => a.debut.localeCompare(b.debut))[0];
+  if (aVenir) {
+    const n = ecartJours(auj, aVenir.debut), m = nomMatiereMsg(aVenir);
+    const quand = n === 1 ? "demain" : `dans ${n} jours`;
+    return { emoji: "💪", action: allerA(aVenir.matiere), texte: auHasard([
+      `Contrôle ${deMat(m)} ${quand} : on révise un peu ?`,
+      `${quand[0].toUpperCase() + quand.slice(1)}, c'est ${m} ! 10 minutes maintenant, et tu seras prête.`,
+      `On attaque les révisions ${deMat(m)} ? Tu vas assurer !`,
+    ]) };
+  }
+
+  const fini = echeances.filter(e => e.fin < auj && ecartJours(e.fin, auj) <= 3 && lireLocal(`mot-ctrl-${eleve}-${e.debut}-${e.matiere || e.libelle}`) !== "1")
+    .sort((a, b) => b.fin.localeCompare(a.fin))[0];
+  if (fini) {
+    const m = nomMatiereMsg(fini);
+    return { emoji: "🍀", cleVue: `mot-ctrl-${eleve}-${fini.debut}-${fini.matiere || fini.libelle}`, texte: auHasard([
+      `J'espère que ton contrôle ${deMat(m)} s'est bien passé !`,
+      `Alors, ce contrôle ${deMat(m)} ? Quoi qu'il arrive, tu as bien travaillé.`,
+      `Contrôle ${deMat(m)} derrière toi : bravo pour tes révisions !`,
+    ]) };
+  }
+
+  const enCours = echeances.find(e => e.debut <= auj && e.fin >= auj);
+  if (enCours) {
+    const m = nomMatiereMsg(enCours);
+    return { emoji: "✨", action: allerA(enCours.matiere), texte: auHasard([
+      `C'est la semaine du contrôle ${deMat(m)} : courage, tu es prête !`,
+      `Semaine du contrôle ${deMat(m)} ! Un petit tour de révision pour être au top ?`,
+    ]) };
+  }
+
+  if (pause >= 3) return { emoji: "🌈", texte: auHasard([
+    "Contente de te revoir ! On reprend en douceur ?",
+    "Te revoilà ! Une petite séance pour se remettre dans le bain ?",
+  ]) };
+
+  const PALIERS = { 3: "3 jours de suite, la flamme est allumée !", 7: "Une semaine entière de suite, c'est énorme !", 14: "14 jours de suite, quelle régularité !", 30: "30 jours de suite ! Tu es une championne 👑", 50: "50 jours de suite, incroyable !", 100: "100 jours de suite !!! Légendaire 🏆" };
+  if (faitAuj && PALIERS[serie]) return { emoji: "🎉", texte: `Bravo ! ${PALIERS[serie]}` };
+  if (serie >= 2 && faitAuj) return { emoji: "🔥", texte: auHasard([
+    `Bravo, ${serie} jours de suite ! Ne lâche rien.`,
+    `${serie} jours d'affilée, tu assures !`,
+  ]) };
+  if (serie >= 2) return { emoji: "🔥", texte: auHasard([
+    `${serie} jours de suite ! Une petite séance aujourd'hui pour garder ta flamme ?`,
+    `Ta série de ${serie} jours t'attend : 10 minutes et c'est gagné !`,
+  ]) };
+
+  const jour = new Date().getDay();
+  if (jour === 3) return { emoji: "☀️", texte: "C'est mercredi ! Un petit quart d'heure et le reste de la journée est à toi." };
+  if (jour === 5) return { emoji: "🎈", texte: "Vendredi ! Une dernière petite séance avant le week-end ?" };
+  if (jour === 0 || jour === 6) return { emoji: "🌻", texte: "Bon week-end ! Même 5 minutes, ça compte." };
+  return { emoji: "👋", texte: auHasard([
+    "Contente de te voir ! On choisit une matière ?",
+    "Prête pour 10 minutes de révision ? C'est parti !",
+    "Petit à petit, tu progresses : continue comme ça !",
+  ]) };
+}
+
+function afficherBulleMot({ emoji, texte, action, signature, duree }) {
+  document.querySelector(".mot-jour")?.remove();
+  const b = document.createElement("div");
+  b.className = `mot-jour${signature ? " mot-jour-maman" : ""}`;
+  b.setAttribute("role", "status");
+  b.innerHTML = `<span class="mot-jour-emoji">${emoji}</span><span class="mot-jour-texte">${esc(texte)}${signature ? `<span class="mot-jour-signe">${esc(signature)} 💕</span>` : ""}</span>${action ? `<button class="mot-jour-btn">${esc(action.label)}</button>` : ""}`;
+  document.body.appendChild(b);
+  let parti = false;
+  const fermer = () => {
+    if (parti) return;
+    parti = true;
+    ["scroll", "wheel", "touchmove"].forEach(ev => window.removeEventListener(ev, fermer, true));
+    b.classList.add("mot-jour-out");
+    setTimeout(() => b.remove(), 450);
+  };
+  setTimeout(() => {
+    if (parti) return;
+    ["scroll", "wheel", "touchmove"].forEach(ev => window.addEventListener(ev, fermer, { capture: true, passive: true }));
+  }, 600);
+  setTimeout(fermer, duree || (action ? 9000 : 6500));
+  b.addEventListener("click", (e) => {
+    if (action && e.target.closest(".mot-jour-btn")) {
+      choisirContexte(eleveCourant, action.matiere);
+      document.querySelector(`.tab-btn[data-tab="${CIBLE_MATIERE[action.matiere] || "today"}"]`)?.click();
+    }
+    fermer();
+  });
 }
 
 function htmlBadges({ serie, badges }) {
@@ -4700,13 +4846,15 @@ function htmlErreursSemaine(reps, max = 6) {
 }
 
 async function carteEnfant(e) {
-  const [progSnap, seanceSnap, repSnap, tablesSnap, echeances] = await Promise.all([
+  const [progSnap, seanceSnap, repSnap, tablesSnap, echeances, echDoc] = await Promise.all([
     getDocs(query(collection(db, "progressionAnglais"), where("eleve", "==", e.uid))),
     getDocs(query(collection(db, "seancesAnglais"), where("eleve", "==", e.uid))),
     getDocs(query(collection(db, "reponsesAnglais"), where("eleve", "==", e.uid))),
     getDoc(doc(db, "tablesRevisions", e.uid)).catch(() => null),
     echeancesDe(e.uid),
+    getDoc(doc(db, "echeancesRevisions", e.uid)).catch(() => null),
   ]);
+  const motParent = echDoc?.exists() ? echDoc.data().motParent || null : null;
   const prochains = echeances.filter(x => x.fin >= todayISO()).sort((a, b) => a.debut.localeCompare(b.debut)).slice(0, 3);
   const progression = progSnap.docs.map(d => ({ id: d.id, ...d.data() }));
   const coursParMatiere = new Set(progression.map(n => n.matiere));
@@ -4765,6 +4913,10 @@ async function carteEnfant(e) {
         <div class="dash-sous">${e.niveau === "ce2" ? "CE2" : "Collège"} · ${derniere ? `dernière activité le ${new Date(derniere).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}` : "pas encore d'activité"}</div></div>
       ${serie ? `<span class="streak${aujourdhui ? "" : " streak-attente"}">🔥 ${serie}</span>` : ""}
     </div>
+    <div class="dash-mot">${motParent?.texte
+      ? `💌 <span class="dash-mot-texte">« ${esc(motParent.texte)} » <span class="astuce">· écrit le ${new Date(motParent.le).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, s'affiche à sa prochaine connexion</span></span>`
+      : `<span class="dash-mot-texte astuce">Un petit mot qui s'affichera quand ${esc(e.prenom)} se connectera.</span>`}
+      <button class="btn-ghost-small" data-mot="${esc(e.uid)}">💌 ${motParent?.texte ? "Changer" : "Écrire un mot"}</button></div>
     <div class="stats-row dash-stats">
       <div class="stat"><div class="stat-val">${joursSemaine}<span>/7</span></div><div class="stat-lbl">jours actifs</div></div>
       <div class="stat"><div class="stat-val">${dureeTexte(minutesSemaine)}</div><div class="stat-lbl">de travail (7 j)</div></div>
@@ -4798,10 +4950,49 @@ async function loadDashboard() {
       if (!notions.hidden) notions.click();
     }));
     zone.querySelectorAll("[data-notion]").forEach(b => b.addEventListener("click", () => openNotionModal(b.dataset.notion)));
+    zone.querySelectorAll("[data-mot]").forEach(b => b.addEventListener("click", () => ecrireMotParent(b.dataset.mot)));
   } catch (err) {
     console.error(err);
     zone.innerHTML = `<div class="panel-info">❌ Impossible de charger le tableau de bord.</div>`;
   }
+}
+
+async function ecrireMotParent(uid) {
+  const enfant = profil.eleves.find(x => x.uid === uid);
+  let actuel = "";
+  try {
+    const snap = await getDoc(doc(db, "echeancesRevisions", uid));
+    actuel = snap.exists() ? snap.data().motParent?.texte || "" : "";
+  } catch (err) { console.error(err); }
+  const corps = ouvrirLibre(`<div class="game-head hdr-tapprendre"><div class="modal-kicker">💌 Mot pour ${esc(enfant.prenom)}</div><h3>Ton petit message</h3></div>
+    <div class="game-body">
+      <textarea id="mot-parent-texte" class="mot-parent-texte" maxlength="200" rows="4" placeholder="Ex. : Bravo pour ta semaine ma chérie, je suis fière de toi !">${esc(actuel)}</textarea>
+      <div class="astuce">Il s'affichera en haut de son écran à sa prochaine connexion, signé « Maman 💕 », puis disparaîtra.</div>
+      <div class="mot-parent-actions">
+        ${actuel ? `<button class="btn-ghost-small" id="mot-parent-effacer">🗑️ Retirer le mot</button>` : ""}
+        <button class="btn-primary" id="mot-parent-envoyer">💌 Envoyer</button>
+      </div>
+      <div class="astuce" id="mot-parent-statut"></div>
+    </div>`);
+  const enregistrer = async (texte) => {
+    const statut = corps.querySelector("#mot-parent-statut");
+    statut.textContent = "Enregistrement…";
+    try {
+      await setDoc(doc(db, "echeancesRevisions", uid), { eleve: uid, motParent: texte ? { texte, le: new Date().toISOString() } : null }, { merge: true });
+      document.getElementById("modal-libre").hidden = true;
+      toast(texte ? `💌 Mot enregistré pour ${enfant.prenom}` : "Mot retiré");
+      loadDashboard();
+    } catch (err) {
+      console.error(err);
+      statut.textContent = "❌ Enregistrement impossible";
+    }
+  };
+  corps.querySelector("#mot-parent-envoyer").addEventListener("click", () => {
+    const texte = corps.querySelector("#mot-parent-texte").value.trim();
+    if (!texte) { corps.querySelector("#mot-parent-statut").textContent = "Écris d'abord ton message 🙂"; return; }
+    enregistrer(texte);
+  });
+  corps.querySelector("#mot-parent-effacer")?.addEventListener("click", () => enregistrer(null));
 }
 
 sur("btn-recap-test-dash", "click", async (e) => {
