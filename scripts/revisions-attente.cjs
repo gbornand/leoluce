@@ -15,7 +15,7 @@ const sharp = require("sharp");
 const depuisFunctions = m => require(require.resolve(m, { paths: [path.join(__dirname, "..", "functions")] }));
 const { initializeApp, applicationDefault } = depuisFunctions("firebase-admin/app");
 const { getFirestore, FieldValue } = depuisFunctions("firebase-admin/firestore");
-const { ELEVES, NOMS_MATIERES, consigneExtraction, enregistrerCoursExtrait, todayISOAnglais } = require("../functions/revisions-commun");
+const { ELEVES, NOMS_MATIERES, consigneExtraction, enregistrerCoursExtrait, todayISOAnglais, dejaVuMatiere } = require("../functions/revisions-commun");
 
 const SAUVEGARDES = path.join(process.env.USERPROFILE, "Dropbox", "Claude", "sauvegardes-firestore");
 let db;
@@ -58,7 +58,7 @@ async function liste(dossier) {
     fs.mkdirSync(rep, { recursive: true });
     const pages = await pagesDuCours(d.id);
     pages.forEach(p => ecrireImage(p.image, path.join(rep, `p${p.page}.jpg`)));
-    fs.writeFileSync(path.join(rep, "consigne.txt"), consigneExtraction(c.matiere, profil));
+    fs.writeFileSync(path.join(rep, "consigne.txt"), consigneExtraction(c.matiere, profil, c.matiere === "dictee" ? undefined : await dejaVuMatiere(base(), c.eleve, c.matiere, d.id)));
     resume.push(`COURS ${d.id} · ${profil?.prenom} · ${NOMS_MATIERES[c.matiere]} · ${pages.length} page(s) · déposé le ${c.dateAjout} → ${rep}`);
   }
   for (const d of figSnap.docs) {

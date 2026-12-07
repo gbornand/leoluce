@@ -287,7 +287,7 @@ const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 const {
   PARENT_UID, LUCIE_UID, RECAP_DESTINATAIRE, ELEVES, NOMS_MATIERES, SCIENCES, MATIERES_DOCUMENTS,
   slugAnglais, todayISOAnglais, publicEleve, profDe, NOTATION_SCIENCES, consigneExtraction,
-  MODELE_LECTURE, MODELE_LEGER, modelePour, enregistrerCoursExtrait,
+  MODELE_LECTURE, MODELE_LEGER, modelePour, enregistrerCoursExtrait, dejaVuMatiere,
 } = require("./revisions-commun");
 
 function contexteAppel(request, { matiereRequise = true } = {}) {
@@ -540,7 +540,7 @@ exports.extraireCoursAnglais = onCall(
         ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: img.data } }
         : { type: "image", source: { type: "base64", media_type: img.mimeType, data: img.data } });
     if (!content.length) throw new HttpsError("invalid-argument", "Au moins une photo valide est requise.");
-    content.push({ type: "text", text: consigneExtraction(matiere, profil) });
+    content.push({ type: "text", text: consigneExtraction(matiere, profil, matiere === "dictee" ? undefined : await dejaVuMatiere(db, eleve, matiere)) });
 
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
     const response = await client.messages.stream({
@@ -769,20 +769,26 @@ Réponds UNIQUEMENT avec un objet JSON (pas de texte avant/après, pas de markdo
     .map(a => ({ ligne: a.ligne, expression: String(a.expression), sens: String(a.sens || ""), explication: String(a.explication || "") }));
 }
 
-// Contrôle blanc sur un cours précis : un exercice par notion, les plus faibles d'abord.
+// Contrôle blanc sur un cours précis, ou sur tous les cours d'un chapitre (coursIds) : un exercice par notion, les plus faibles d'abord.
 exports.controleCoursAnglais = onCall(
   { region: "europe-west1", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 240, invoker: "public" },
   async (request) => {
     const { eleve, profil } = contexteAppel(request, { matiereRequise: false });
-    const coursId = String(request.data?.coursId || "");
-    const coursSnap = await db.collection("coursAnglais").doc(coursId).get();
-    if (!coursSnap.exists) throw new HttpsError("not-found", "Cours introuvable.");
-    const cours = coursSnap.data();
-    verifierEleve(cours, eleve);
-    const matiere = cours.matiere || "anglais";
-    const nbQuestions = profil.niveau === "ce2" ? 10 : 15;
-    const progSnap = await db.collection("progressionAnglais").where("coursId", "==", coursId).get();
-    const toutes = progSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(n => n.eleve === eleve);
+    const ids = (Array.isArray(request.data?.coursIds) ? request.data.coursIds : [request.data?.coursId]).map(x => String(x || "")).filter(Boolean).slice(0, 12);
+    if (!ids.length) throw new HttpsError("invalid-argument", "Cours manquant.");
+    const coursDocs = await Promise.all(ids.map(id => db.collection("coursAnglais").doc(id).get()));
+    if (coursDocs.some(s => !s.exists)) throw new HttpsError("not-found", "Cours introuvable.");
+    const coursParId = Object.fromEntries(coursDocs.map(s => [s.id, s.data()]));
+    Object.values(coursParId).forEach(c => verifierEleve(c, eleve));
+    const premier = coursParId[ids[0]];
+    const cours = ids.length === 1 ? premier : {
+      titre: premier.chapitre || premier.titre,
+      vocabulaire: Object.values(coursParId).flatMap(c => c.vocabulaire || []),
+    };
+    const matiere = premier.matiere || "anglais";
+    const nbQuestions = profil.niveau === "ce2" ? 10 : ids.length > 1 ? 20 : 15;
+    const progSnaps = await Promise.all(ids.map(id => db.collection("progressionAnglais").where("coursId", "==", id).get()));
+    const toutes = progSnaps.flatMap(s => s.docs).map(d => ({ id: d.id, ...d.data() })).filter(n => n.eleve === eleve);
     const faibles = (a, b) => (b.dernierResultat === false) - (a.dernierResultat === false) || (a.niveau || 0) - (b.niveau || 0) || Math.random() - .5;
     const gram = toutes.filter(n => n.type === "grammaire").sort(faibles);
     const vocab = toutes.filter(n => n.type === "vocabulaire").sort(faibles);
@@ -790,7 +796,7 @@ exports.controleCoursAnglais = onCall(
     const notions = [...gram.slice(0, nbGram), ...vocab.slice(0, nbQuestions - nbGram)];
 
     const prompt = `Tu es un(e) ${profDe(matiere)} qui prépare un CONTRÔLE BLANC pour ${publicEleve(profil)}, sur le cours de ${NOMS_MATIERES[matiere]} « ${cours.titre} ». Notions à évaluer :
-${notions.map(n => ligneNotion(n, cours)).join("\n")}
+${notions.map(n => ligneNotion(n, coursParId[n.coursId])).join("\n")}
 ${["anglais", "espagnol"].includes(matiere) ? `\nVocabulaire autorisé : celui du cours (${(cours.vocabulaire || []).map(v => v.mot).join(", ")}) + mots ${NOMS_MATIERES[matiere]} très basiques.` : ""}
 Génère exactement un exercice par notion ci-dessus, du plus simple au plus difficile, au niveau d'une vraie interro.
 

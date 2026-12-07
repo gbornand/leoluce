@@ -261,6 +261,8 @@ function appliquerMatiere() {
   document.querySelector('.tab-btn[data-tab="entrainer"]').hidden = special;
   document.getElementById("btn-autre-seance").style.display = parent ? "none" : "";
   document.querySelector('.tab-btn[data-tab="notions"]').hidden = special;
+  document.querySelector('.tab-btn[data-tab="vocab"]').hidden = special;
+  document.querySelector('.tab-btn[data-tab="vocab"]').textContent = LANGUES_UI.includes(matiereCourante) ? "🔤 Tout mon vocabulaire" : `${ui().emoji} Tout à savoir`;
   document.querySelector('.tab-btn[data-tab="add"]').hidden = tables || musique || japonais || fractions || verbes;
   document.querySelector('.tab-btn[data-tab="dictee"]').hidden = !dictee;
   document.querySelector('.tab-btn[data-tab="tables"]').hidden = !tables;
@@ -273,7 +275,7 @@ function appliquerMatiere() {
   document.querySelector('.tab-btn[data-tab="add"]').textContent = dictee ? "+ Une dictée" : "+ Un cours";
   const titreAjout = document.querySelector("#tab-add h2");
   if (titreAjout) titreAjout.textContent = dictee ? "Ajoute ta nouvelle liste de mots" : "Ajoute un cours";
-  document.querySelector('.tab-btn[data-tab="notions"]').textContent = parent ? "Notions" : "Mes notions";
+  document.querySelector('.tab-btn[data-tab="notions"]').textContent = parent ? "📚 Cours" : "📚 Mes cours";
   const actif = document.querySelector(".tab-btn.active");
   if (!actif || actif.hidden || (parent && actif.dataset.tab === "accueil") || (special && !["add", "dashboard", "controles"].includes(actif.dataset.tab))) {
     document.querySelector(`.tab-btn[data-tab="${dictee ? "dictee" : tables ? "tables" : musique ? "musique" : japonais ? "japonais" : fractions ? "fractions" : verbes ? "verbes" : parent ? "dashboard" : "accueil"}"]`).click();
@@ -324,6 +326,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.querySelectorAll(".tab-panel").forEach(p => p.hidden = true);
     document.getElementById(`tab-${btn.dataset.tab}`).hidden = false;
     if (btn.dataset.tab === "notions") loadNotions();
+    if (btn.dataset.tab === "vocab") loadVocab();
     if (btn.dataset.tab === "dictee") loadDictee();
     if (btn.dataset.tab === "tables") loadTables();
     if (btn.dataset.tab === "musique") loadMusique();
@@ -1191,16 +1194,17 @@ async function loadNotions() {
     return;
   }
 
-  const grammaire = rows.filter(n => n.type === "grammaire");
-  const vocab = rows.filter(n => n.type === "vocabulaire");
   const maitrisees = rows.filter(n => (n.niveau || 0) >= 4).length;
   const progres = rows.filter(n => (n.niveau || 0) >= 2 && (n.niveau || 0) < 4).length;
-  const pct = Math.round(rows.reduce((s, n) => s + (n.niveau || 0), 0) / (rows.length * 5) * 100);
+  const pct = pctDe(rows);
   const travaillees = rows.filter(n => n.dernierVu).length;
   const ratees = rows.filter(n => n.dernierResultat === false).length;
   const derniere = seances.find(s => !s.type || s.type === "jour");
 
   el.innerHTML = `
+    <h3 class="section-title">📚 Mes cours <span>${Object.keys(coursById).length}</span></h3>
+    <div class="chapitres">${chapitresDe().map(htmlChapitre).join("")}</div>
+    <h3 class="section-title">📈 Ma progression</h3>
     <div class="notions-summary">
       <div class="ring" style="--pct:${pct}"><span>${pct}%</span></div>
       <div>
@@ -1220,96 +1224,241 @@ async function loadNotions() {
       <div class="stat"><div class="stat-val">🔥 ${serieMatiere.serie}</div><div class="stat-lbl">jour${serieMatiere.serie > 1 ? "s" : ""} d'affilée en ${esc(ui().nom.toLowerCase())}</div></div>
     </div>
     ${graphiqueActivite(reponses)}
-    ${htmlBadges(motivation)}
-    <h3 class="section-title">Cours importés <span>${Object.keys(coursById).length}</span></h3>
-    <div class="cours-manage-list">${Object.entries(coursById).sort((a, b) => (b[1].rattrapage ? 1 : 0) - (a[1].rattrapage ? 1 : 0)).map(([id, c]) => `
-      <div class="cours-manage-item${c.rattrapage ? " cours-rattrapage" : ""}">
-        <span class="cours-manage-titre">${esc(c.titre || "Cours")}${c.statut === "attente" ? ` <span class="pill pill-attente">⏳ en préparation</span>` : ""}${c.rattrapage ? `<br><span class="pill pill-rattrapage">📘 À rattraper${c.absenceLe ? ` · absente le ${esc(dateCourteFr(c.absenceLe))}` : ""}</span>` : ""}</span>
-        ${c.rattrapage ? `<button class="btn-ghost-small btn-rattrape" data-rattrape="${esc(id)}">✅ C'est rattrapé</button>` : ""}
-        ${c.recap ? `<button class="btn-ghost-small" data-lire-cours="${esc(id)}">📖 Lire</button>` : ""}
-        <button class="btn-ghost-small" data-suppr-cours="${esc(id)}">🗑️ Supprimer</button>
-      </div>`).join("")}</div>
-    ${categoriesGram(grammaire).map(([cat, items], gi, arr) => {
-      const estMethodes = cat === "🧭 Méthodes (toute l'année)";
-      const parChapitres = ["svt", "histoire"].includes(matiereCourante) && !estMethodes;
-      const parTexte = matiereCourante === "francais" && cat === "Texte";
-      if (parChapitres) {
-        const ouvert = gi === arr.length - 1;
-        const key = `ch-${gi}`;
-        return `<div class="acc-item">
-          <button class="acc-head" data-acc-g="${key}" aria-expanded="${ouvert}">
-            <span class="acc-name">${esc(cat)}</span>
-            <span class="acc-count">${items.length}</span>
-            <span class="acc-chevron">▾</span>
-          </button>
-          <div class="acc-body" id="acc-body-${key}" ${ouvert ? "" : "hidden"}>
-            <div class="gram-grid">${items.map(carteGram).join("")}</div>
-          </div>
-        </div>`;
-      }
-      if (parTexte) {
-        return items.map((n, ni) => {
-          const ouvert = ni === items.length - 1;
-          const key = `tx-${ni}`;
-          const st = statutNiveau(n.niveau || 0);
-          return `<div class="acc-item">
-            <button class="acc-head" data-acc-g="${key}" aria-expanded="${ouvert}">
-              <span class="acc-name">${esc(n.label)}</span>
-              <span class="pill ${st.cls}">${st.label}</span>
-              <span class="acc-chevron">▾</span>
-            </button>
-            <div class="acc-body" id="acc-body-${key}" ${ouvert ? "" : "hidden"}>
-              <div class="gram-grid">${carteGram(n)}</div>
-            </div>
-          </div>`;
-        }).join("");
-      }
-      return `<h3 class="section-title">${esc(cat || ui().regle)} <span>${items.length}</span></h3>
-        <div class="gram-grid">${items.map(carteGram).join("")}</div>`;
-    }).join("")}
-    <h3 class="section-title">${esc(ui().savoir)} <span>${vocab.length}</span></h3>
-    <div class="accordion">${themesVocab(vocab).map(([theme, mots], i) => {
-      const pctTheme = Math.round(mots.reduce((s, n) => s + (n.niveau || 0), 0) / (mots.length * 5) * 100);
-      return `<div class="acc-item">
-        <button class="acc-head${mots.some(n => coursById[n.coursId]?.rattrapage) ? " acc-head-rattrapage" : ""}" data-acc="${i}" aria-expanded="false">
-          <span class="acc-name">${mots.some(n => coursById[n.coursId]?.rattrapage) ? "📘 " : ""}${esc(theme)}</span>
-          <span class="acc-count">${mots.length} mot${mots.length > 1 ? "s" : ""}</span>
-          <span class="acc-bar"><span style="width:${pctTheme}%"></span></span>
-          <span class="acc-pct">${pctTheme}%</span>
-          <span class="acc-chevron">▾</span>
-        </button>
-        <div class="acc-body" id="acc-body-${i}" hidden>
-          <div class="theme-actions">${matiereCourante === "francais"
-            ? `<button class="btn-primary btn-small" data-dictee-theme="${i}">🎧 Dictée sur ce thème</button>`
-            : `<button class="btn-primary btn-small" data-flash="${i}">🃏 Flashcards</button><button class="btn-speed btn-small" data-speed="${i}">⚡ Jeu de vitesse</button><button class="btn-ghost-small" data-ecrire="${i}">✍️ Écrire</button>`}</div>
-          <div class="vocab-grid">${mots.map(n => {
-            const st = statutNiveau(n.niveau || 0);
-            return `<button class="vocab-chip ${st.cls}${coursById[n.coursId]?.rattrapage ? " vocab-rattrapage" : ""}" data-id="${esc(n.id)}"><span class="vocab-mot">${esc(n.label)} ${marqueDerniere(n)}</span><span class="vocab-trad">${esc(tradDe(n))}</span></button>`;
-          }).join("")}</div>
-        </div>
-      </div>`;
-    }).join("")}</div>`;
+    ${htmlBadges(motivation)}`;
 
-  const themes = themesVocab(vocab);
-  el.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => openNotionModal(b.dataset.id)));
-  el.querySelectorAll("[data-acc]").forEach(b => b.addEventListener("click", () => {
-    const body = document.getElementById(`acc-body-${b.dataset.acc}`);
-    body.hidden = !body.hidden;
-    b.setAttribute("aria-expanded", String(!body.hidden));
-  }));
-  el.querySelectorAll("[data-acc-g]").forEach(b => b.addEventListener("click", () => {
-    const body = document.getElementById(`acc-body-${b.dataset.accG}`);
-    body.hidden = !body.hidden;
-    b.setAttribute("aria-expanded", String(!body.hidden));
-  }));
-  el.querySelectorAll("[data-flash]").forEach(b => b.addEventListener("click", () => lancerFlashcards(themes[b.dataset.flash])));
-  el.querySelectorAll("[data-speed]").forEach(b => b.addEventListener("click", () => lancerJeuVitesse(themes[b.dataset.speed], vocab)));
-  el.querySelectorAll("[data-ecrire]").forEach(b => b.addEventListener("click", () => lancerEcriture(themes[b.dataset.ecrire])));
-  el.querySelectorAll("[data-dictee-theme]").forEach(b => b.addEventListener("click", () => lancerDictee(new Set(themes[b.dataset.dicteeTheme][1].map(n => n.id)))));
+  el.querySelectorAll("[data-fiche]").forEach(b => b.addEventListener("click", () => ouvrirFiche(b.dataset.fiche)));
+  el.querySelectorAll("[data-quiz-chap]").forEach(b => b.addEventListener("click", () => lancerControle(b.dataset.quizChap.split(","), b.dataset.titre)));
+  el.querySelectorAll("[data-vocab-chap]").forEach(b => b.addEventListener("click", () => allerVocab(b.dataset.vocabChap)));
   el.querySelectorAll("[data-suppr-cours]").forEach(b => b.addEventListener("click", () => supprimerCours(b.dataset.supprCours, b)));
-  el.querySelectorAll("[data-lire-cours]").forEach(b => b.addEventListener("click", () => lireCoursEnEntier(b.dataset.lireCours)));
-  el.querySelectorAll("[data-rattrape]").forEach(b => b.addEventListener("click", () => marquerRattrape(b.dataset.rattrape, b)));
   await ajouterSectionFigures(el);
+}
+
+// ------------------------------------------------------------
+// MES COURS : 1 cours = 1 fiche structurée, les cours d'un même chapitre regroupés
+// ------------------------------------------------------------
+const LANGUES_UI = ["anglais", "espagnol"];
+const CATS_VOCAB = [["verbe", "Verbes"], ["adjectif", "Adjectifs"], ["nom", "Noms"], ["autre", "Autres mots"]];
+
+function chapitreDe(c) { return String(c?.chapitre || "").trim(); }
+function notionsDuCours(id) { return Object.values(notionsById).filter(n => n.coursId === id); }
+function pctDe(notions) { return notions.length ? Math.round(notions.reduce((s, n) => s + (n.niveau || 0), 0) / (notions.length * 5) * 100) : 0; }
+function infoMot(n) { return coursById[n.coursId]?.vocabulaire?.find(x => x.mot === n.label) || null; }
+function categorieMot(n) { return n.categorie || infoMot(n)?.categorie || ""; }
+function ordreRevision(a, b) { return (b.dernierResultat === false) - (a.dernierResultat === false) || (a.niveau || 0) - (b.niveau || 0); }
+
+function chapitresDe() {
+  const map = new Map();
+  Object.entries(coursById).forEach(([id, c]) => {
+    const cle = chapitreDe(c) || `__${id}`;
+    if (!map.has(cle)) map.set(cle, { titre: chapitreDe(c), cours: [] });
+    map.get(cle).cours.push([id, c]);
+  });
+  const recent = g => g.cours.reduce((m, [, c]) => ((c.dateAjout || "") > m ? c.dateAjout : m), "");
+  const groupes = [...map.values()];
+  groupes.forEach(g => g.cours.sort((a, b) => (a[1].dateAjout || "").localeCompare(b[1].dateAjout || "")));
+  const aRattraper = g => g.cours.some(([, c]) => c.rattrapage) ? 1 : 0;
+  return groupes.sort((a, b) => aRattraper(b) - aRattraper(a) || recent(b).localeCompare(recent(a)));
+}
+
+function htmlCarteCours([id, c]) {
+  if (c.statut === "attente") {
+    return `<div class="cours-carte cours-carte-attente"><span class="cours-carte-titre">${esc(c.titre || "Cours")}</span>
+      <span class="pill pill-attente">⏳ en préparation</span>
+      <button class="btn-ghost-small" data-suppr-cours="${esc(id)}">🗑️</button></div>`;
+  }
+  const ns = notionsDuCours(id);
+  const nbSec = (c.grammaire || []).length;
+  const nbMots = ns.filter(n => n.type === "vocabulaire").length;
+  const p = pctDe(ns);
+  const ratees = ns.filter(n => n.dernierResultat === false).length;
+  return `<button class="cours-carte${c.rattrapage ? " cours-rattrapage" : ""}" data-fiche="${esc(id)}">
+    <span class="cours-carte-titre">${esc(c.titre || "Cours")}</span>
+    <span class="cours-carte-meta">${nbSec} partie${nbSec > 1 ? "s" : ""}${nbMots ? ` · ${nbMots} ${esc(ui().savoirCourt)}` : ""}${ratees ? ` · <span class="ko-txt">${ratees} à reprendre</span>` : ""}${c.rattrapage ? ` <span class="pill pill-rattrapage">📘 À rattraper</span>` : ""}</span>
+    <span class="cours-carte-bas"><span class="acc-bar"><span style="width:${p}%"></span></span><span class="acc-pct">${p}%</span><span class="cours-carte-go">Ouvrir ›</span></span>
+  </button>`;
+}
+
+function htmlChapitre(g) {
+  const cartes = g.cours.map(htmlCarteCours).join("");
+  if (!g.titre) return `<div class="chapitre chapitre-seul">${cartes}</div>`;
+  const ids = g.cours.filter(([, c]) => c.statut !== "attente").map(([id]) => id);
+  const ns = ids.flatMap(notionsDuCours);
+  return `<div class="chapitre">
+    <div class="chapitre-head"><span class="chapitre-titre">📂 ${esc(g.titre)}</span><span class="chapitre-meta">${g.cours.length} cours · ${pctDe(ns)} % su</span></div>
+    ${cartes}
+    ${ids.length ? `<div class="chapitre-actions">
+      <button class="btn-primary btn-small" data-quiz-chap="${esc(ids.join(","))}" data-titre="${esc(g.titre)}">📝 Quiz ${ids.length > 1 ? "du chapitre" : "du cours"}</button>
+      ${ns.some(n => n.type === "vocabulaire") ? `<button class="btn-ghost-small" data-vocab-chap="${esc(ids.join(","))}">${esc(libelleVocab())} du chapitre</button>` : ""}
+    </div>` : ""}
+  </div>`;
+}
+
+// Texte d'explication : paragraphes séparés par une ligne vide, lignes commençant par • ou - = liste.
+function fmtTexte(t) {
+  return String(t || "").split(/\n\s*\n/).map(bloc => {
+    let html = "", liste = [];
+    const vider = () => { if (liste.length) { html += `<ul>${liste.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; liste = []; } };
+    bloc.split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+      if (/^[•\-–]\s/.test(l)) liste.push(l.replace(/^[•\-–]\s*/, ""));
+      else { vider(); html += `<p>${esc(l)}</p>`; }
+    });
+    vider();
+    return html;
+  }).join("");
+}
+
+function groupesVocab(mots) {
+  if (mots.some(categorieMot)) {
+    return CATS_VOCAB.map(([k, l]) => [l, mots.filter(n => (categorieMot(n) || "autre") === k)]).filter(([, m]) => m.length);
+  }
+  return themesVocab(mots);
+}
+
+function chipMot(n) {
+  const st = statutNiveau(n.niveau || 0);
+  return `<button class="vocab-chip ${st.cls}" data-id="${esc(n.id)}"><span class="vocab-mot">${esc(n.label)} ${marqueDerniere(n)}</span><span class="vocab-trad">${esc(tradDe(n))}</span></button>`;
+}
+
+function libelleVocab() {
+  return LANGUES_UI.includes(matiereCourante) ? "🔤 Vocabulaire" : ui().savoir;
+}
+
+function boutonsRevisionVocab(prefixe) {
+  return matiereCourante === "francais"
+    ? `<button class="btn-primary btn-small" data-${prefixe}="dictee">🎧 Dictée</button>`
+    : `<button class="btn-primary btn-small" data-${prefixe}="flash">🃏 Flashcards</button><button class="btn-speed btn-small" data-${prefixe}="vitesse">⚡ Jeu de vitesse</button><button class="btn-ghost-small" data-${prefixe}="ecrire">✍️ Écrire</button>`;
+}
+
+function lancerRevisionVocab(mode, titre, mots) {
+  const paquet = [...mots].sort(ordreRevision);
+  if (!paquet.length) return;
+  if (mode === "dictee") return lancerDictee(new Set(paquet.map(n => n.id)));
+  if (mode === "flash") return lancerFlashcards([titre, paquet]);
+  if (mode === "ecrire") return lancerEcriture([titre, paquet]);
+  const tout = Object.values(notionsById).filter(n => n.type === "vocabulaire");
+  return lancerJeuVitesse([titre, paquet], tout);
+}
+
+function ouvrirFiche(coursId, sectionVisee = "") {
+  const c = coursById[coursId];
+  if (!c) return;
+  const ns = notionsDuCours(coursId);
+  const vocab = ns.filter(n => n.type === "vocabulaire");
+  const sections = (c.grammaire || []).map(g => ({ g, n: ns.find(n => n.type === "grammaire" && n.label === g.titre) }));
+  const titresSections = new Set(sections.map(({ g }) => g.titre));
+  const parSection = !LANGUES_UI.includes(c.matiere || "anglais") && c.format === "fiche";
+  const themeMot = n => n.theme || infoMot(n)?.theme || "";
+  const sectionDuMot = n => (parSection && titresSections.has(themeMot(n))) ? themeMot(n) : null;
+  const vocabLibre = vocab.filter(n => !sectionDuMot(n));
+  const recapRiche = /<(p|table|div)[ >]/i.test(c.recap || "");
+  const rappels = (c.rappels || []).map(r => ({ ...r, ou: Object.entries(coursById).find(([id, x]) => id !== coursId && (x.grammaire || []).some(g => g.titre === r.titre)) }));
+  const exemple = c.exempleComplet?.texte ? c.exempleComplet : null;
+  const p = pctDe(ns);
+  const corps = ouvrirLibre(`<div class="game-head hdr-gram"><div class="modal-kicker">${chapitreDe(c) ? `📂 ${esc(chapitreDe(c))}` : "📖 Fiche de cours"}</div><h3>${esc(c.titre || "Cours")}</h3>
+      <div class="fiche-pct"><span class="acc-bar"><span style="width:${p}%"></span></span><span>${p} % su</span></div></div>
+    <div class="game-body fiche">
+      ${c.rattrapage ? `<div class="rattrapage-box">📘 <b>Cours à rattraper</b>${c.absenceLe ? ` — tu étais absente le ${esc(dateCourteFr(c.absenceLe))}` : ""}. Recopie-le dans ton cahier, puis fais le quiz en bas de la fiche.</div>` : ""}
+      ${c.lien ? `<div class="lien-video-box">📺 <a href="${esc(c.lien)}" target="_blank" rel="noopener">${esc(c.lien)}</a></div>` : ""}
+      ${sections.length > 1 ? `<nav class="fiche-sommaire">${sections.map(({ g }, i) => `<button data-aller="fs-${i}">${i + 1}. ${esc(g.titre)}</button>`).join("")}${exemple ? `<button data-aller="fs-ex">✨ Exemple complet</button>` : ""}${vocabLibre.length ? `<button data-aller="fs-vocab">${esc(libelleVocab())}</button>` : ""}<button data-aller="fs-quiz">📝 Quiz</button></nav>` : ""}
+      ${c.recap && !recapRiche ? `<div class="fiche-bref"><div class="fiche-bref-titre">En bref</div>${fmtTexte(c.recap)}</div>` : ""}
+      ${sections.map(({ g, n }, i) => {
+        const st = statutNiveau(n?.niveau || 0);
+        const lies = vocab.filter(v => sectionDuMot(v) === g.titre);
+        return `<section class="fiche-sec" id="fs-${i}" data-titre-sec="${esc(g.titre)}">
+          <div class="fiche-sec-head"><span class="fiche-num">${i + 1}</span><h4>${esc(g.titre)}</h4>${n ? `<span class="pill ${st.cls}">${st.label}</span>${marqueDerniere(n)}` : ""}</div>
+          ${g.categorie && g.categorie !== "Texte" ? `<div class="fiche-cat">${esc(g.categorie)}</div>` : ""}
+          <div class="fiche-texte">${fmtTexte(g.explication)}</div>
+          ${(g.exemples || []).length ? `<div class="fiche-exemples">${g.exemples.map(ex => `<div class="exemple-card">${esc(ex)}</div>`).join("")}</div>` : ""}
+          ${lies.length ? `<div class="exemples-title">À savoir</div><div class="vocab-grid">${lies.map(chipMot).join("")}</div>` : ""}
+          ${n ? `<button class="btn-ghost-small fiche-entrainer" data-id="${esc(n.id)}">🎯 M'entraîner sur cette partie</button>` : ""}
+        </section>`;
+      }).join("")}
+      ${rappels.length ? `<section class="fiche-rappels"><div class="exemples-title">🔁 Déjà vu dans un autre cours</div>${rappels.map(r => `<div class="rappel-item"><b>${esc(r.titre)}</b>${r.resume ? ` — ${esc(r.resume)}` : ""}${r.ou ? `<br><button class="btn-link" data-fiche-autre="${esc(r.ou[0])}" data-vers="${esc(r.titre)}">👉 Revoir dans « ${esc(r.ou[1].titre)} »</button>` : ""}</div>`).join("")}</section>` : ""}
+      ${exemple ? `<section class="fiche-sec fiche-exemple" id="fs-ex"><div class="fiche-sec-head"><span class="fiche-num">✨</span><h4>${esc(exemple.titre || "Exemple complet")}</h4></div><div class="fiche-texte">${fmtTexte(exemple.texte)}</div></section>` : ""}
+      ${vocabLibre.length ? `<section class="fiche-sec" id="fs-vocab"><div class="fiche-sec-head"><span class="fiche-num">🔤</span><h4>${esc(libelleVocab().replace(/^\S+\s/, ""))} du cours</h4><span class="acc-count">${vocabLibre.length}</span></div>
+          ${groupesVocab(vocabLibre).map(([t, mots]) => `<div class="exemples-title">${esc(t)} <span class="muted">${mots.length}</span></div><div class="vocab-grid">${mots.map(chipMot).join("")}</div>`).join("")}
+        </section>` : ""}
+      ${recapRiche ? `<details class="fiche-complet"><summary>📖 Le cours complet (ancienne mise en page)</summary>${c.recap}</details>` : ""}
+      <section class="fiche-quiz" id="fs-quiz">
+        ${vocab.length ? `<div class="fiche-quiz-bloc"><div class="fiche-quiz-titre">Réviser le vocabulaire de ce cours <span class="muted">${vocab.length} · les ratés d'abord</span></div><div class="theme-actions">${boutonsRevisionVocab("rev")}</div></div>` : ""}
+        <button class="btn-primary btn-block" data-quiz>📝 Quiz du cours</button>
+        <p class="muted">Des questions sur toute la fiche, comme en classe. Ce que tu rates revient dans tes séances.</p>
+      </section>
+      <div class="fiche-pied">${c.rattrapage ? `<button class="btn-ghost-small btn-rattrape" data-rattrape="${esc(coursId)}">✅ C'est rattrapé</button>` : ""}<button class="btn-ghost-small" data-suppr-cours="${esc(coursId)}">🗑️ Supprimer ce cours</button></div>
+    </div>`);
+  corps.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => openNotionModal(b.dataset.id)));
+  corps.querySelectorAll("[data-aller]").forEach(b => b.addEventListener("click", () => corps.querySelector(`#${b.dataset.aller}`)?.scrollIntoView({ behavior: "smooth", block: "start" })));
+  corps.querySelectorAll("[data-fiche-autre]").forEach(b => b.addEventListener("click", () => ouvrirFiche(b.dataset.ficheAutre, b.dataset.vers)));
+  corps.querySelectorAll("[data-rev]").forEach(b => b.addEventListener("click", () => lancerRevisionVocab(b.dataset.rev, c.titre || "Cours", vocab)));
+  corps.querySelector("[data-quiz]").addEventListener("click", () => lancerControle([coursId]));
+  corps.querySelectorAll("[data-suppr-cours]").forEach(b => b.addEventListener("click", () => supprimerCours(b.dataset.supprCours, b)));
+  corps.querySelectorAll("[data-rattrape]").forEach(b => b.addEventListener("click", () => marquerRattrape(b.dataset.rattrape, b)));
+  const cible = sectionVisee && [...corps.querySelectorAll("[data-titre-sec]")].find(s => s.dataset.titreSec === sectionVisee);
+  if (cible) setTimeout(() => { cible.scrollIntoView({ block: "start" }); cible.classList.add("fiche-sec-visee"); }, 50);
+}
+
+// ------------------------------------------------------------
+// TOUT MON VOCABULAIRE : tous les cours, filtres cours / catégorie, ratés d'abord
+// ------------------------------------------------------------
+let vocabFiltre = { cours: "", cat: "" };
+
+async function chargerCoursNotions() {
+  const [progSnap, coursSnap] = await Promise.all([
+    getDocs(query(collection(db, "progressionAnglais"), where("eleve", "==", eleveCourant))),
+    getDocs(query(collection(db, "coursAnglais"), where("eleve", "==", eleveCourant))),
+  ]);
+  const dansMatiere = x => (x.matiere || "anglais") === matiereCourante;
+  coursById = {};
+  coursSnap.forEach(d => { if (dansMatiere(d.data())) coursById[d.id] = d.data(); });
+  notionsById = {};
+  progSnap.forEach(d => { if (dansMatiere(d.data())) notionsById[d.id] = { id: d.id, ...d.data() }; });
+}
+
+function allerVocab(coursIds = "") {
+  vocabFiltre = { cours: coursIds, cat: "" };
+  document.querySelector('.tab-btn[data-tab="vocab"]')?.click();
+}
+
+async function loadVocab() {
+  const el = document.getElementById("vocab-list");
+  if (!el) return;
+  await chargerCoursNotions();
+  const tout = Object.values(notionsById).filter(n => n.type === "vocabulaire" && coursById[n.coursId]);
+  if (!tout.length) {
+    el.innerHTML = `<div class="panel-info">Pas encore de vocabulaire en ${esc(ui().nom.toLowerCase())} — ajoute un cours pour commencer 📸</div>`;
+    return;
+  }
+  if (vocabFiltre.cours && !vocabFiltre.cours.split(",").some(id => coursById[id])) vocabFiltre.cours = "";
+  const options = chapitresDe().map(g => {
+    const cours = g.cours.filter(([, c]) => c.statut !== "attente");
+    const opts = cours.map(([id, c]) => `<option value="${esc(id)}">${esc(c.titre || "Cours")}</option>`).join("");
+    return g.titre && cours.length > 1
+      ? `<optgroup label="📂 ${esc(g.titre)}"><option value="${esc(cours.map(([id]) => id).join(","))}">Tout le chapitre</option>${opts}</optgroup>`
+      : opts;
+  }).join("");
+  const dansCours = vocabFiltre.cours ? new Set(vocabFiltre.cours.split(",")) : null;
+  const parCours = tout.filter(n => !dansCours || dansCours.has(n.coursId));
+  const avecCats = parCours.some(categorieMot);
+  const cats = CATS_VOCAB.filter(([k]) => parCours.some(n => (categorieMot(n) || "autre") === k));
+  if (!avecCats || !cats.some(([k]) => k === vocabFiltre.cat)) vocabFiltre.cat = "";
+  const filtres = parCours.filter(n => !vocabFiltre.cat || (categorieMot(n) || "autre") === vocabFiltre.cat);
+  const rates = filtres.filter(n => n.dernierResultat === false).length;
+  el.innerHTML = `
+    <h3 class="section-title">${esc(LANGUES_UI.includes(matiereCourante) ? "🔤 Tout mon vocabulaire" : `${ui().savoir} — tout`)} <span>${tout.length}</span></h3>
+    <div class="vocab-filtres">
+      <select id="vf-cours" aria-label="Cours"><option value="">Tous mes cours</option>${options}</select>
+      ${avecCats ? `<div class="vf-cats">${[["", "Tous"], ...cats].map(([k, l]) => `<button class="vf-cat${vocabFiltre.cat === k ? " actif" : ""}" data-cat="${k}">${l}</button>`).join("")}</div>` : ""}
+    </div>
+    <div class="vocab-resume"><b>${filtres.length}</b> mot${filtres.length > 1 ? "s" : ""} · ${pctDe(filtres)} % su${rates ? ` · <span class="ko-txt">${rates} raté${rates > 1 ? "s" : ""}, repris en premier</span>` : ""}</div>
+    <div class="theme-actions">${boutonsRevisionVocab("vrev")}</div>
+    ${groupesVocab(filtres).map(([t, mots]) => `<div class="exemples-title">${esc(t)} <span class="muted">${mots.length}</span></div><div class="vocab-grid">${[...mots].sort(ordreRevision).map(chipMot).join("")}</div>`).join("")}`;
+  const sel = el.querySelector("#vf-cours");
+  sel.value = vocabFiltre.cours;
+  sel.addEventListener("change", () => { vocabFiltre = { cours: sel.value, cat: "" }; loadVocab(); });
+  el.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => { vocabFiltre.cat = b.dataset.cat; loadVocab(); }));
+  el.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => openNotionModal(b.dataset.id)));
+  const titre = sel.value ? sel.options[sel.selectedIndex].text : "Tout mon vocabulaire";
+  el.querySelectorAll("[data-vrev]").forEach(b => b.addEventListener("click", () => lancerRevisionVocab(b.dataset.vrev, titre, filtres)));
 }
 
 function dateCourteFr(iso) {
@@ -1329,30 +1478,6 @@ async function marquerRattrape(coursId, btn) {
   }
 }
 
-// Lecture d'un cours en une seule page (lien source en évidence + texte complet), plutôt que
-// morcelé en plein de petites fiches à cliquer une par une.
-// Un recap déjà mis en forme (balises <p>/<table>..., écrit par un script admin, jamais saisi par
-// l'élève) est affiché tel quel ; un recap "ancien" en texte brut (extraction IA classique) est
-// échappé et reformaté en paragraphes, pour rester compatible avec les cours existants.
-function lireCoursEnEntier(coursId) {
-  const c = coursById[coursId];
-  if (!c) return;
-  const recapBrut = c.recap || "";
-  const corps = /<(p|table|div)[ >]/i.test(recapBrut)
-    ? recapBrut
-    : recapBrut.split("\n\n").map(p => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
-  const aDesFiches = (c.vocabulaire || []).length || (c.grammaire || []).length;
-  ouvrirLibre(`<div class="game-head hdr-tapprendre"><div class="modal-kicker">📖 ${esc(c.titre || "Cours")}</div></div>
-    <div class="game-body fiche-lecture">
-      ${c.rattrapage ? `<div class="rattrapage-box">📘 <b>Cours à rattraper</b>${c.absenceLe ? ` — tu étais absente le ${esc(dateCourteFr(c.absenceLe))}` : ""}. Recopie-le dans ton cahier, puis entraîne-toi sur ses fiches (en bleu dans Mes notions).</div>` : ""}
-      ${c.lien ? `<div class="lien-video-box">📺 <a href="${esc(c.lien)}" target="_blank" rel="noopener">${esc(c.lien)}</a></div>` : ""}
-      ${corps}
-      ${aDesFiches ? `<p class="muted">🎓 Tu peux aussi t'entraîner sur le vocabulaire et la grammaire de ce cours un peu plus bas dans Mes notions.</p>` : ""}
-      <button class="btn-ghost-small" id="fiche-fermer">Fermer</button>
-    </div>`);
-  document.getElementById("fiche-fermer").addEventListener("click", () => document.getElementById("modal-libre-close").click());
-}
-
 async function supprimerCours(coursId, btn) {
   if (!btn.dataset.confirme) { btn.dataset.confirme = "1"; btn.textContent = "❓ Confirmer la suppression ?"; return; }
   btn.disabled = true;
@@ -1369,6 +1494,7 @@ async function supprimerCours(coursId, btn) {
       }
     }
     await deleteDoc(doc(db, "coursAnglais", coursId));
+    document.getElementById("modal-libre").hidden = true;
     loadNotions();
   } catch (err) {
     const uidConnecte = auth.currentUser?.uid || "aucun";
@@ -1383,42 +1509,6 @@ function tradDe(n) {
 }
 
 function dateCoursDe(n) { return coursById[n.coursId]?.dateAjout || ""; }
-
-function carteGram(n) {
-  const st = statutNiveau(n.niveau || 0);
-  const aRattraper = coursById[n.coursId]?.rattrapage;
-  return `<button class="gram-card ${st.cls}${aRattraper ? " gram-rattrapage" : ""}" data-id="${esc(n.id)}">
-    <span class="pill ${st.cls}">${st.label}</span>${aRattraper ? ` <span class="pill pill-rattrapage">📘 à rattraper</span>` : ""}${marqueDerniere(n)}
-    <div class="gram-card-title">${esc(n.label)}</div>
-    ${barreNiveau(n.niveau || 0)}
-  </button>`;
-}
-
-function categoriesGram(grammaire) {
-  if (["svt", "histoire"].includes(matiereCourante)) {
-    const methodes = grammaire.filter(n => n.categorie === "Méthode");
-    const parChapitre = new Map();
-    grammaire.filter(n => n.categorie !== "Méthode").forEach(n => {
-      const c = coursById[n.coursId]?.titre || "Autre";
-      if (!parChapitre.has(c)) parChapitre.set(c, []);
-      parChapitre.get(c).push(n);
-    });
-    const groupes = [...parChapitre.entries()].sort((a, b) => dateCoursDe(a[1][0]).localeCompare(dateCoursDe(b[1][0])));
-    return methodes.length ? [["🧭 Méthodes (toute l'année)", methodes], ...groupes] : groupes;
-  }
-  if (!grammaire.some(n => n.categorie)) return [[null, grammaire]];
-  const ordre = ["Grammaire", "Conjugaison", "Orthographe", "Texte", "Méthode"];
-  const map = new Map();
-  grammaire.forEach(n => {
-    const c = n.categorie || "Autre";
-    if (!map.has(c)) map.set(c, []);
-    map.get(c).push(n);
-  });
-  const groupes = [...map.entries()].sort((a, b) => ordre.indexOf(a[0]) - ordre.indexOf(b[0]));
-  const texte = groupes.find(([c]) => c === "Texte");
-  if (texte) texte[1].sort((a, b) => dateCoursDe(a).localeCompare(dateCoursDe(b)));
-  return groupes;
-}
 
 function themesVocab(vocab) {
   const map = new Map();
@@ -1456,12 +1546,13 @@ sur("modal-libre-close", "click", () => {
   clearTimeout(tablesMinuteur);
   clearTimeout(dicteeMinuteur);
   if (!document.getElementById("tab-tables").hidden) loadTables();
+  if (!document.getElementById("tab-vocab").hidden) loadVocab();
   loadNotions();
 });
 
 // FLASHCARDS : les mots les moins maîtrisés d'abord, 20 max par série.
 function lancerFlashcards([theme, mots]) {
-  const paquet = [...mots].sort((a, b) => (a.niveau || 0) - (b.niveau || 0)).slice(0, 20);
+  const paquet = [...mots].sort(ordreRevision).slice(0, 20);
   let i = 0, sus = 0;
   const corps = ouvrirLibre("");
   const afficher = () => {
@@ -1513,7 +1604,7 @@ function variantesMot(mot) {
 
 // ÉCRITURE : on lit la traduction, il faut taper le mot — teste vraiment l'orthographe (contrairement aux flashcards).
 function lancerEcriture([theme, mots]) {
-  const paquet = [...mots].sort((a, b) => (a.niveau || 0) - (b.niveau || 0)).slice(0, 20);
+  const paquet = [...mots].sort(ordreRevision).slice(0, 20);
   let i = 0, sus = 0;
   const corps = ouvrirLibre("");
   const afficher = () => {
@@ -2334,18 +2425,26 @@ function lancerDictee(idsFiltre = null) {
 // CONTRÔLE BLANC
 sur("btn-controle", "click", async () => {
   if (!Object.keys(coursById).length) await loadNotions();
-  const cours = Object.entries(coursById).sort((a, b) => (b[1].dateAjout || "").localeCompare(a[1].dateAjout || ""));
+  const cours = Object.entries(coursById).filter(([, c]) => c.statut !== "attente").sort((a, b) => (b[1].dateAjout || "").localeCompare(a[1].dateAjout || ""));
+  const chapitres = chapitresDe().filter(g => g.titre && g.cours.filter(([, c]) => c.statut !== "attente").length > 1);
   const corps = ouvrirLibre(`<div class="game-head hdr-controle"><div class="modal-kicker">📝 Contrôle blanc</div><h3>Quel cours réviser ?</h3></div>
-    <div class="game-body">${cours.length ? cours.map(([id, c]) => `<button class="cours-choix" data-cours="${esc(id)}"><span>${esc(c.titre)}</span><span class="muted">${(c.vocabulaire || []).length} ${ui().savoirCourt} · ${(c.grammaire || []).length} ${ui().regleCourt}</span></button>`).join("") : `<div class="panel-info">Ajoute d'abord un cours 📸</div>`}</div>`);
+    <div class="game-body">${chapitres.map(g => {
+      const ids = g.cours.filter(([, c]) => c.statut !== "attente").map(([id]) => id);
+      return `<button class="cours-choix" data-chap="${esc(ids.join(","))}" data-titre="${esc(g.titre)}"><span>📂 Tout le chapitre « ${esc(g.titre)} »</span><span class="muted">${ids.length} cours</span></button>`;
+    }).join("")}${cours.length ? cours.map(([id, c]) => `<button class="cours-choix" data-cours="${esc(id)}"><span>${esc(c.titre)}</span><span class="muted">${(c.vocabulaire || []).length} ${ui().savoirCourt} · ${(c.grammaire || []).length} ${ui().regleCourt}</span></button>`).join("") : `<div class="panel-info">Ajoute d'abord un cours 📸</div>`}</div>`);
   corps.querySelectorAll("[data-cours]").forEach(b => b.addEventListener("click", () => lancerControle(b.dataset.cours)));
+  corps.querySelectorAll("[data-chap]").forEach(b => b.addEventListener("click", () => lancerControle(b.dataset.chap.split(","), b.dataset.titre)));
 });
 
-async function lancerControle(coursId) {
-  const corps = ouvrirLibre(`<div class="game-head hdr-controle"><div class="modal-kicker">📝 Contrôle blanc</div><h3>${esc(coursById[coursId]?.titre || "")}</h3></div>
+async function lancerControle(cible, titreForce = "") {
+  const ids = Array.isArray(cible) ? cible : [cible];
+  const coursId = ids[0];
+  const chapitre = ids.length > 1;
+  const corps = ouvrirLibre(`<div class="game-head hdr-controle"><div class="modal-kicker">📝 ${chapitre ? "Quiz du chapitre" : "Quiz du cours"}</div><h3>${esc(titreForce || coursById[coursId]?.titre || "")}</h3></div>
     <div class="game-body"><div class="loading-exos">✍️ La prof IA prépare ton contrôle… (environ une minute)</div></div>`);
   try {
     const controleCoursAnglais = httpsCallable(functions, "controleCoursAnglais", { timeout: 240000 });
-    const { exercices } = await controleCoursAnglais({ coursId, eleve: eleveCourant }).then(r => r.data);
+    const { exercices } = await controleCoursAnglais({ coursId, coursIds: ids, eleve: eleveCourant }).then(r => r.data);
     const body = corps.querySelector(".game-body");
     body.innerHTML = `<p class="muted">${exercices.length} questions, comme en classe. Les explications s'affichent après chaque réponse.</p>`;
     let repondues = 0, bonnes = 0;
@@ -2369,10 +2468,10 @@ async function lancerControle(coursId) {
             <div><div class="bilan-msg">${note >= 16 ? "🏆 Prête pour le contrôle !" : note >= 12 ? "👍 Bien, encore un petit effort" : "💪 À retravailler avant le contrôle"}</div>
             <div class="bilan-sub">${bonnes} bonnes réponses sur ${exercices.length}</div></div></div>
             ${erreurs.length ? `<div class="exemples-title">À revoir</div><div class="bilan-erreurs">${[...new Set(erreurs)].map(id => `<button class="bilan-erreur" data-revoir="${esc(id)}"><span>${esc(notionsById[id]?.label || id)}</span><span class="bilan-go">💡 Revoir</span></button>`).join("")}</div>` : ""}
-            <div class="bilan-actions"><button class="btn-primary" id="ct-refaire">🔁 Un autre contrôle sur ce cours</button></div>`;
+            <div class="bilan-actions"><button class="btn-primary" id="ct-refaire">🔁 Un autre quiz sur ce ${chapitre ? "chapitre" : "cours"}</button></div>`;
           body.appendChild(fin);
           fin.querySelectorAll("[data-revoir]").forEach(b => b.addEventListener("click", () => openNotionModal(b.dataset.revoir)));
-          fin.querySelector("#ct-refaire").addEventListener("click", () => lancerControle(coursId));
+          fin.querySelector("#ct-refaire").addEventListener("click", () => lancerControle(ids, titreForce));
           fin.scrollIntoView({ behavior: "smooth", block: "center" });
           loadNotions();
         },
