@@ -1073,3 +1073,72 @@ button.dash-err:hover { background: #fbe4e4; }
 .vocab-resume { font-size: 13px; color: #4a4670; margin-bottom: 8px; }
 #vocab-list .theme-actions { margin-bottom: 6px; }
 #vocab-list .vocab-grid { margin-bottom: 6px; }
+
+/* POÉSIE */
+.hdr-poesie { background: linear-gradient(135deg, #C77DFF, #FF6B9D); }
+.po-hero { background: linear-gradient(135deg, #C77DFF, #FF6B9D); color: #fff; border-radius: 22px; padding: 20px 20px 18px; box-shadow: 0 8px 24px rgba(199,125,255,.3); }
+.po-hero-archive { background: linear-gradient(135deg, #8a84b5, #5b6ee8); }
+.po-hero h2 { margin: 2px 0 2px; font-size: 24px; }
+.po-auteur { font-style: italic; opacity: .95; }
+.po-resume { margin-top: 8px; font-size: 13px; font-weight: 700; opacity: .95; }
+.po-portees { display: flex; flex-wrap: wrap; gap: 8px; }
+.po-portee { border: 2px solid #e6e1fb; background: #fff; color: #5a4f8f; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.po-portee.active { background: #C77DFF; border-color: #C77DFF; color: #fff; }
+.po-jeux .po-jeu-ecoute { background: linear-gradient(135deg, #4D96FF, #5b6ee8); }
+.po-jeux .po-jeu-vers { background: linear-gradient(135deg, #C77DFF, #a152d6); }
+.po-jeux .po-jeu-recite { background: linear-gradient(135deg, #FF6B9D, #f06a3c); }
+.po-texte { background: #fff; border-radius: 18px; padding: 16px 18px; margin-top: 16px; line-height: 1.7; font-size: 17px; box-shadow: 0 4px 14px rgba(91,110,232,.08); }
+.po-fin-partie { margin-bottom: 14px; }
+.po-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.po-archives { margin-top: 16px; background: #fff; border-radius: 16px; padding: 12px 16px; }
+.po-archives summary { cursor: pointer; font-weight: 700; }
+.po-archive { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid #f0ecfb; }
+.po-archive .btn-ghost-small { margin-top: 0; }
+.po-vide { text-align: center; background: #fff; border-radius: 22px; padding: 28px 20px; }
+.po-vide-emoji { font-size: 44px; }
+.po-label { display: block; font-weight: 700; margin-bottom: 10px; color: #4a4570; }
+.po-champ { display: block; width: 100%; margin-top: 4px; border: 2px solid #e6e1fb; border-radius: 12px; padding: 10px 12px; font: inherit; font-weight: 400; color: #2d2a4a; background: #fff; }
+.po-zone { resize: vertical; line-height: 1.5; }
+.po-apercu { margin-top: 10px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.po-statut { margin-top: 8px; font-weight: 700; color: #b3123a; }
+.po-suppr { color: #b3123a; }
+.po-vitesses { display: flex; gap: 8px; margin-bottom: 10px; }
+.po-vitesse { border: 2px solid #e6e1fb; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; cursor: pointer; color: #5a4f8f; }
+.po-vitesse.active { background: #4D96FF; border-color: #4D96FF; color: #fff; }
+.po-lignes { display: flex; flex-direction: column; gap: 2px; }
+.po-ligne { display: block; width: 100%; text-align: left; border: none; background: transparent; font: inherit; font-size: 17px; line-height: 1.5; padding: 5px 10px; border-radius: 10px; cursor: pointer; color: #2d2a4a; }
+.po-ligne:hover { background: #f4f0ff; }
+.po-ligne.po-actif { background: #fff3b0; font-weight: 700; }
+.po-consigne { font-size: 17px; text-align: center; }
+.po-choix-pas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.po-pas { border: none; border-radius: 16px; padding: 14px 18px; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; color: #fff; background: linear-gradient(135deg, #C77DFF, #a152d6); min-width: 90px; }
+.po-pas-partie { background: linear-gradient(135deg, #FF6B9D, #f06a3c); }
+.po-revele { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+.po-vers { font-size: 17px; line-height: 1.5; padding: 3px 10px; color: #8a84b5; }
+.po-vers-nouveau { color: #2d2a4a; font-weight: 700; background: #f4ecff; border-radius: 10px; }
+.po-carte { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; min-height: 130px; justify-content: center; border: none; border-radius: 22px; cursor: pointer; font: inherit; color: #fff; background: linear-gradient(135deg, #C77DFF, #FF6B9D); box-shadow: 0 8px 22px rgba(199,125,255,.35); padding: 18px; }
+.po-carte:active { transform: scale(.98); }
+.po-carte-titre { font-size: 20px; font-weight: 800; }
+.po-carte-sous { font-size: 14px; opacity: .9; }
+.po-avance { text-align: center; color: #8a84b5; font-weight: 700; margin-top: 8px; }
+.po-bravo { text-align: center; font-size: 20px; font-weight: 800; margin: 10px 0; }
+.po-micro { display: block; margin: 14px auto; width: 110px; height: 110px; border-radius: 50%; border: none; font-size: 46px; cursor: pointer; color: #fff; background: linear-gradient(135deg, #FF6B9D, #f06a3c); box-shadow: 0 8px 24px rgba(255,107,157,.4); }
+.po-micro-actif { animation: po-pulse 1.4s ease-in-out infinite; }
+@keyframes po-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,157,.55); } 50% { box-shadow: 0 0 0 18px rgba(255,107,157,0); } }
+.po-etat { text-align: center; font-weight: 700; color: #6a6690; }
+.po-bilan { background: #fff1e6; color: #8a4b00; border-radius: 14px; padding: 12px 14px; font-weight: 800; margin-bottom: 8px; }
+.po-bilan-ok { background: #e3f7e8; color: #1f7a3a; }
+.po-arret { color: #6a6690; font-size: 14px; margin-bottom: 6px; }
+.po-legende { display: flex; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+.po-m-oubli { background: #ffe1b3; color: #8a4b00; border-radius: 6px; padding: 0 4px; text-decoration: underline dotted; }
+.po-m-change { background: #ffd0d6; color: #b3123a; border-radius: 6px; padding: 0 4px; font-weight: 700; }
+.po-dit { font-size: 13px; color: #b3123a; font-style: italic; }
+.po-l-saute { color: #a35a00; background: #fff6ea; text-decoration: line-through; text-decoration-color: rgba(163,90,0,.4); }
+.po-l-pasrecite { opacity: .35; }
+.po-saute-tag { margin-left: 8px; font-size: 12px; font-weight: 800; color: #a35a00; text-decoration: none; display: inline-block; }
+.po-reecoute { margin-top: 12px; font-weight: 700; display: flex; flex-direction: column; gap: 6px; }
+.po-reecoute audio { width: 100%; }
+.po-brut { margin-top: 10px; font-size: 14px; color: #6a6690; }
+.po-brut summary { cursor: pointer; }
+.po-m-pasrecite { opacity: .35; }
+body:has(#modal-libre:not([hidden])) .po-texte { visibility: hidden; }

@@ -150,6 +150,7 @@ const MATIERES_UI = {
   japonais: { nom: "Japonais", emoji: "🎌" },
   fractions: { nom: "Fractions", emoji: "🍕" },
   verbes: { nom: "Verbes irréguliers", emoji: "💬" },
+  poesie: { nom: "Poésie", emoji: "🎭" },
   dictee: { nom: "Dictée", emoji: "🎧", savoir: "🎧 Mots de la dictée", regle: "📐 Règles", savoirCourt: "mots", regleCourt: "règles" },
   maths: { nom: "Maths", emoji: "x²", savoir: "📏 À connaître par cœur", regle: "🧮 Méthodes", savoirCourt: "à savoir", regleCourt: "méthodes" },
   physique: { nom: "Physique", emoji: "⚛️", savoir: "⚛️ À connaître", regle: "🔬 Méthodes", savoirCourt: "à savoir", regleCourt: "méthodes" },
@@ -223,7 +224,7 @@ function reinitialiserEcran() {
   document.getElementById("modal-libre").hidden = true;
   document.getElementById("modal-notion").hidden = true;
   clearInterval(jeuTimer);
-  ["dashboard-contenu", "dictee-contenu", "tables-contenu", "musique-contenu", "japonais-contenu", "fractions-contenu", "verbes-contenu", "jeuxfr-contenu", "controles-contenu", "notions-list", "songs-list", "vocab-questions", "gram-questions", "ce-questions", "figure-du-jour", "contexte-bar"]
+  ["dashboard-contenu", "dictee-contenu", "tables-contenu", "musique-contenu", "japonais-contenu", "fractions-contenu", "verbes-contenu", "poesie-contenu", "jeuxfr-contenu", "controles-contenu", "notions-list", "songs-list", "vocab-questions", "gram-questions", "ce-questions", "figure-du-jour", "contexte-bar"]
     .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
   document.getElementById("today-score").hidden = true;
   document.getElementById("today-content").hidden = true;
@@ -237,6 +238,7 @@ function reinitialiserEcran() {
   document.querySelector('.tab-btn[data-tab="japonais"]').hidden = true;
   document.querySelector('.tab-btn[data-tab="fractions"]').hidden = true;
   document.querySelector('.tab-btn[data-tab="verbes"]').hidden = true;
+  document.querySelector('.tab-btn[data-tab="poesie"]').hidden = true;
   document.querySelector('.tab-btn[data-tab="jeuxfr"]').hidden = true;
   document.querySelector('.tab-btn[data-tab="controles"]').hidden = true;
   document.getElementById("dst-bandeau").hidden = true;
@@ -256,20 +258,22 @@ function appliquerMatiere() {
   const japonais = matiereCourante === "japonais";
   const fractions = matiereCourante === "fractions";
   const verbes = matiereCourante === "verbes";
-  const special = dictee || tables || musique || japonais || fractions || verbes;
+  const poesie = matiereCourante === "poesie";
+  const special = dictee || tables || musique || japonais || fractions || verbes || poesie;
   document.querySelector('.tab-btn[data-tab="today"]').hidden = special;
   document.querySelector('.tab-btn[data-tab="entrainer"]').hidden = special;
   document.getElementById("btn-autre-seance").style.display = parent ? "none" : "";
   document.querySelector('.tab-btn[data-tab="notions"]').hidden = special;
   document.querySelector('.tab-btn[data-tab="vocab"]').hidden = special;
   document.querySelector('.tab-btn[data-tab="vocab"]').textContent = LANGUES_UI.includes(matiereCourante) ? "🔤 Tout mon vocabulaire" : `${ui().emoji} Tout à savoir`;
-  document.querySelector('.tab-btn[data-tab="add"]').hidden = tables || musique || japonais || fractions || verbes;
+  document.querySelector('.tab-btn[data-tab="add"]').hidden = tables || musique || japonais || fractions || verbes || poesie;
   document.querySelector('.tab-btn[data-tab="dictee"]').hidden = !dictee;
   document.querySelector('.tab-btn[data-tab="tables"]').hidden = !tables;
   document.querySelector('.tab-btn[data-tab="musique"]').hidden = !musique;
   document.querySelector('.tab-btn[data-tab="japonais"]').hidden = !japonais;
   document.querySelector('.tab-btn[data-tab="fractions"]').hidden = !fractions;
   document.querySelector('.tab-btn[data-tab="verbes"]').hidden = !verbes;
+  document.querySelector('.tab-btn[data-tab="poesie"]').hidden = !poesie;
   document.querySelector('.tab-btn[data-tab="jeuxfr"]').hidden = matiereCourante !== "francais";
   document.querySelector('.tab-btn[data-tab="controles"]').hidden = eleveInfo()?.niveau === "ce2";
   document.querySelector('.tab-btn[data-tab="add"]').textContent = dictee ? "+ Une dictée" : "+ Un cours";
@@ -278,7 +282,7 @@ function appliquerMatiere() {
   document.querySelector('.tab-btn[data-tab="notions"]').textContent = parent ? "📚 Cours" : "📚 Mes cours";
   const actif = document.querySelector(".tab-btn.active");
   if (!actif || actif.hidden || (parent && actif.dataset.tab === "accueil") || (special && !["add", "dashboard", "controles"].includes(actif.dataset.tab))) {
-    document.querySelector(`.tab-btn[data-tab="${dictee ? "dictee" : tables ? "tables" : musique ? "musique" : japonais ? "japonais" : fractions ? "fractions" : verbes ? "verbes" : parent ? "dashboard" : "accueil"}"]`).click();
+    document.querySelector(`.tab-btn[data-tab="${dictee ? "dictee" : tables ? "tables" : musique ? "musique" : japonais ? "japonais" : fractions ? "fractions" : verbes ? "verbes" : poesie ? "poesie" : parent ? "dashboard" : "accueil"}"]`).click();
   }
   const anglais = matiereCourante === "anglais";
   const tabChansons = document.querySelector('.tab-btn[data-tab="chansons"]');
@@ -303,6 +307,7 @@ onAuthStateChanged(auth, async (user) => {
   try {
     const initialiserRevisions = httpsCallable(functions, "initialiserRevisions", { timeout: 300000 });
     profil = await initialiserRevisions({}).then(r => r.data);
+    profil.eleves.forEach(e => { if (e.niveau === "ce2" && !e.matieres.includes("poesie")) e.matieres.push("poesie"); });
   } catch (err) {
     console.error(err);
     document.getElementById("today-loading").textContent = "Ce compte n'a pas accès aux révisions.";
@@ -333,6 +338,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     if (btn.dataset.tab === "japonais") loadJaponais();
     if (btn.dataset.tab === "fractions") loadFractions();
     if (btn.dataset.tab === "verbes") loadVerbes();
+    if (btn.dataset.tab === "poesie") loadPoesie();
     if (btn.dataset.tab === "jeuxfr") loadJeuxFrancais();
     if (btn.dataset.tab === "controles") loadControles();
     if (btn.dataset.tab === "dashboard") loadDashboard();
@@ -414,13 +420,14 @@ const VOLETS = [
     ] },
   { id: "langues", nom: "Langues étrangères & Musique", couleur: "#1fa2a0", matieres: ["anglais", "espagnol", "verbes", "musique", "japonais"], aVenir: [] },
 ];
-const MATIERES_A_PART = ["francais", "dictee", "maths", "histoire", "svt", "physique"];
-const CIBLE_MATIERE = { dictee: "dictee", tables: "tables", musique: "musique", japonais: "japonais", fractions: "fractions", verbes: "verbes" };
+const MATIERES_A_PART = ["francais", "dictee", "poesie", "maths", "histoire", "svt", "physique"];
+const CIBLE_MATIERE = { dictee: "dictee", tables: "tables", musique: "musique", japonais: "japonais", fractions: "fractions", verbes: "verbes", poesie: "poesie" };
 const COULEURS_MATIERE = {
   anglais: ["#4D96FF", "#2e9d6a", "rgba(77,150,255,.4)"],
   espagnol: ["#FF6B9D", "#f06a3c", "rgba(255,107,157,.4)"],
   francais: ["#6BCB77", "#1fa2a0", "rgba(107,203,119,.4)"],
   dictee: ["#6BCB77", "#1fa2a0", "rgba(107,203,119,.4)"],
+  poesie: ["#C77DFF", "#FF6B9D", "rgba(199,125,255,.4)"],
   tables: ["#5b6ee8", "#a152d6", "rgba(91,110,232,.4)"],
   musique: ["#1a1a2e", "#a152d6", "rgba(26,26,46,.5)"],
   japonais: ["#E63946", "#f06a3c", "rgba(230,57,70,.4)"],
@@ -571,7 +578,7 @@ function genererSeanceUnique(contexte) {
 }
 
 async function loadToday() {
-  if (matiereCourante === "dictee" || matiereCourante === "tables") return;
+  if (matiereCourante === "dictee" || matiereCourante === "tables" || matiereCourante === "poesie") return;
   afficherBandeauControle();
   document.getElementById("today-loading").hidden = false;
   document.getElementById("today-loading").textContent = "Chargement de la séance du jour…";
@@ -1164,6 +1171,7 @@ function barreNiveau(niveau) {
 async function loadNotions() {
   if (matiereCourante === "dictee") return loadDictee();
   if (matiereCourante === "tables") return loadTables();
+  if (matiereCourante === "poesie") return;
   setTimeout(afficherBandeauControle, 1500);
   const el = document.getElementById("notions-list");
   const [progSnap, coursSnap, seancesSnap, reponsesSnap] = await Promise.all([
@@ -1545,7 +1553,9 @@ sur("modal-libre-close", "click", () => {
   clearInterval(tablesMinuteur);
   clearTimeout(tablesMinuteur);
   clearTimeout(dicteeMinuteur);
+  arreterPoesie();
   if (!document.getElementById("tab-tables").hidden) loadTables();
+  if (!document.getElementById("tab-poesie").hidden) loadPoesie();
   if (!document.getElementById("tab-vocab").hidden) loadVocab();
   loadNotions();
 });
@@ -5861,6 +5871,534 @@ async function afficherFigureDuJour() {
   } catch (err) {
     console.error("Figure du jour", err);
   }
+}
+
+// ------------------------------------------------------------
+// POÉSIE : écouter, vers par vers, réciter au micro
+// ------------------------------------------------------------
+let poesieChoisie = null;
+let poesieEtat = null;
+let poesieLecture = null;
+let poesieMicro = null;
+
+const FIN_DE_PHRASE = /[.!?…»]\s*$/;
+const ANDROID = /Android/i.test(navigator.userAgent);
+
+function decouperPoesie(texte) {
+  const lignes = String(texte || "").replace(/\r/g, "").split("\n").map(l => l.replace(/\s+/g, " ").trim());
+  while (lignes.length && !lignes[0]) lignes.shift();
+  while (lignes.length && !lignes[lignes.length - 1]) lignes.pop();
+  const vers = lignes.filter(Boolean);
+  const parties = [];
+  if (lignes.some(l => !l)) {
+    let debut = 0, n = 0;
+    lignes.forEach(l => {
+      if (l) { n += 1; return; }
+      if (n > debut) { parties.push({ d: debut, f: n }); debut = n; }
+    });
+    if (n > debut) parties.push({ d: debut, f: n });
+  } else {
+    let debut = 0;
+    vers.forEach((v, i) => {
+      const taille = i + 1 - debut;
+      if ((taille >= 3 && FIN_DE_PHRASE.test(v)) || taille >= 8 || i === vers.length - 1) { parties.push({ d: debut, f: i + 1 }); debut = i + 1; }
+    });
+  }
+  return { vers, parties };
+}
+
+function texteAvecParties(vers, parties) {
+  return parties.map(p => vers.slice(p.d, p.f).join("\n")).join("\n\n");
+}
+
+function portee() {
+  const { cours, partie } = poesieEtat;
+  const p = partie === null ? { d: 0, f: cours.vers.length } : cours.parties[partie];
+  return {
+    debut: p.d,
+    lignes: cours.vers.slice(p.d, p.f),
+    nom: partie === null ? "Toute la poésie" : `Partie ${partie + 1}`,
+    cle: partie === null ? "tout" : `p${partie}`,
+    finsDePartie: new Set(cours.parties.map(x => x.f - 1 - p.d)),
+  };
+}
+
+function arreterPoesie() {
+  poesieLecture = null;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (poesieMicro) { poesieMicro.stop(); poesieMicro = null; }
+}
+
+async function loadPoesie() {
+  const el = document.getElementById("poesie-contenu");
+  const eleve = eleveCourant;
+  let snap;
+  try {
+    snap = await getDocs(query(collection(db, "coursAnglais"), where("eleve", "==", eleve)));
+  } catch (err) {
+    console.error(err);
+    el.innerHTML = `<div class="panel-info">❌ Impossible de charger les poésies. Recharge la page.</div>`;
+    return;
+  }
+  if (eleve !== eleveCourant || matiereCourante !== "poesie") return;
+  const poesies = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(c => c.matiere === "poesie" && Array.isArray(c.vers) && Array.isArray(c.parties))
+    .sort((a, b) => (b.dateAjout || "").localeCompare(a.dateAjout || ""));
+  if (!poesies.length) {
+    poesieEtat = null;
+    el.innerHTML = `<div class="po-vide"><div class="po-vide-emoji">🎭</div><p>Pas encore de poésie. Ajoute celle que tu apprends en ce moment !</p><button class="btn-primary" id="po-ajouter">+ Ajouter une poésie</button></div>`;
+    el.querySelector("#po-ajouter").addEventListener("click", () => editerPoesie(null));
+    return;
+  }
+  const cours = poesies.find(p => p.id === poesieChoisie) || poesies[0];
+  const partie = poesieEtat?.cours?.id === cours.id && poesieEtat.partie !== null && poesieEtat.partie < cours.parties.length ? poesieEtat.partie : null;
+  poesieEtat = { cours, partie };
+  const archive = cours.id !== poesies[0].id;
+  const suivi = cours.suivi || {};
+  const etoile = cle => suivi[cle]?.reussiLe ? " ⭐" : "";
+  const nbSues = cours.parties.filter((_, i) => suivi[`p${i}`]?.reussiLe).length;
+  const p = portee();
+  el.innerHTML = `
+    <div class="po-hero${archive ? " po-hero-archive" : ""}">
+      <div class="dic-kicker">🎭 ${archive ? "Une ancienne poésie" : "Ma poésie du moment"}</div>
+      <h2>${esc(cours.titre)}</h2>
+      ${cours.auteur ? `<div class="po-auteur">${esc(cours.auteur)}</div>` : ""}
+      <div class="po-resume">${cours.vers.length} vers · ${cours.parties.length} partie${cours.parties.length > 1 ? "s" : ""}${nbSues ? ` · ⭐ ${nbSues} récitée${nbSues > 1 ? "s" : ""} sans erreur` : ""}</div>
+    </div>
+    <div class="exemples-title">Qu'est-ce que tu travailles ?</div>
+    <div class="po-portees">
+      <button class="po-portee${partie === null ? " active" : ""}" data-partie="">Toute la poésie${etoile("tout")}</button>
+      ${cours.parties.map((_, i) => `<button class="po-portee${partie === i ? " active" : ""}" data-partie="${i}">Partie ${i + 1}${etoile(`p${i}`)}</button>`).join("")}
+    </div>
+    <div class="dic-jeux po-jeux">
+      <button class="dic-jeu po-jeu-ecoute" data-pjeu="ecoute"><span class="tc-emoji">🔊</span><span class="tc-title">J'écoute</span><span class="tc-sub">La poésie lue doucement</span></button>
+      <button class="dic-jeu po-jeu-vers" data-pjeu="vers"><span class="tc-emoji">🃏</span><span class="tc-title">Vers par vers</span><span class="tc-sub">Je dis la suite, je vérifie</span></button>
+      <button class="dic-jeu po-jeu-recite" data-pjeu="recite"><span class="tc-emoji">🎤</span><span class="tc-title">Je récite</span><span class="tc-sub">Le micro m'écoute</span></button>
+    </div>
+    <div class="po-texte">${p.lignes.map((v, k) => `<div class="po-texte-vers${p.finsDePartie.has(k) && k < p.lignes.length - 1 ? " po-fin-partie" : ""}">${esc(v)}</div>`).join("")}</div>
+    <div class="po-actions">
+      <button class="btn-ghost-small" id="po-modifier">✏️ Modifier</button>
+      <button class="btn-ghost-small" id="po-ajouter">+ Nouvelle poésie</button>
+      ${archive ? `<button class="btn-ghost-small" id="po-retour">↩️ Revenir à la poésie du moment</button>` : ""}
+    </div>
+    ${poesies.length > 1 ? `<details class="po-archives"><summary>📚 Mes autres poésies (${poesies.length - 1})</summary>${poesies.filter(x => x.id !== cours.id).map(x => `<div class="po-archive"><span>${esc(x.titre)}</span><button class="btn-ghost-small" data-retravailler="${esc(x.id)}">Retravailler</button></div>`).join("")}</details>` : ""}`;
+  el.querySelectorAll("[data-partie]").forEach(b => b.addEventListener("click", () => {
+    poesieEtat.partie = b.dataset.partie === "" ? null : Number(b.dataset.partie);
+    loadPoesie();
+  }));
+  el.querySelectorAll("[data-pjeu]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.pjeu === "ecoute") jeuEcoutePoesie();
+    if (b.dataset.pjeu === "vers") jeuVersParVers();
+    if (b.dataset.pjeu === "recite") jeuRecitePoesie();
+  }));
+  el.querySelector("#po-modifier").addEventListener("click", () => editerPoesie(cours));
+  el.querySelector("#po-ajouter").addEventListener("click", () => editerPoesie(null));
+  el.querySelector("#po-retour")?.addEventListener("click", () => { poesieChoisie = null; loadPoesie(); });
+  el.querySelectorAll("[data-retravailler]").forEach(b => b.addEventListener("click", () => { poesieChoisie = b.dataset.retravailler; poesieEtat = null; loadPoesie(); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+}
+
+function editerPoesie(cours) {
+  const corps = ouvrirLibre(`<div class="game-head hdr-poesie"><div class="modal-kicker">🎭 ${cours ? "Modifier la poésie" : "Nouvelle poésie"}</div><h3>${cours ? esc(cours.titre) : "Copie ta poésie"}</h3></div>
+    <div class="game-body">
+      <label class="po-label">Titre<input id="po-titre" class="po-champ" value="${esc(cours?.titre || "")}" placeholder="Titre de la poésie"></label>
+      <label class="po-label">Auteur<input id="po-auteur" class="po-champ" value="${esc(cours?.auteur || "")}" placeholder="Nom de l'auteur"></label>
+      <label class="po-label">Les vers, un par ligne<textarea id="po-vers" class="po-champ po-zone" rows="12" placeholder="Colle ou tape la poésie ici">${esc(cours ? texteAvecParties(cours.vers, cours.parties) : "")}</textarea></label>
+      <div class="astuce">Une ligne vide = on passe à la partie suivante. Sans ligne vide, la poésie est découpée toute seule en petites parties.</div>
+      <div id="po-apercu" class="po-apercu"></div>
+      <div id="po-statut" class="po-statut"></div>
+      <button class="btn-primary btn-block" id="po-enregistrer">Enregistrer</button>
+      ${cours ? `<button class="btn-ghost-small po-suppr" id="po-supprimer">🗑️ Supprimer cette poésie</button>` : ""}
+    </div>`);
+  const zone = corps.querySelector("#po-vers");
+  const statut = corps.querySelector("#po-statut");
+  const apercu = () => {
+    const { vers, parties } = decouperPoesie(zone.value);
+    corps.querySelector("#po-apercu").innerHTML = vers.length
+      ? `<b>${vers.length} vers en ${parties.length} partie${parties.length > 1 ? "s" : ""} :</b>${parties.map((p, i) => `<div>Partie ${i + 1} · ${p.f - p.d} vers <span class="astuce">« ${esc(vers[p.d])} … »</span></div>`).join("")}`
+      : "";
+  };
+  zone.addEventListener("input", apercu);
+  apercu();
+  corps.querySelector("#po-enregistrer").addEventListener("click", async (e) => {
+    const titre = corps.querySelector("#po-titre").value.trim();
+    const auteur = corps.querySelector("#po-auteur").value.trim();
+    const { vers, parties } = decouperPoesie(zone.value);
+    if (!titre) { statut.textContent = "Il manque le titre."; return; }
+    if (!vers.length) { statut.textContent = "Il manque les vers de la poésie."; return; }
+    e.currentTarget.disabled = true;
+    statut.textContent = "Enregistrement…";
+    try {
+      if (cours) {
+        const memesParties = JSON.stringify(parties) === JSON.stringify(cours.parties) && vers.length === cours.vers.length;
+        await updateDoc(doc(db, "coursAnglais", cours.id), { titre, auteur, vers, parties, ...(memesParties ? {} : { suivi: {} }) });
+      } else {
+        const ref = await addDoc(collection(db, "coursAnglais"), {
+          eleve: eleveCourant, matiere: "poesie", format: "poesie", titre, auteur, vers, parties,
+          vocabulaire: [], grammaire: [], recap: "", suivi: {}, dateAjout: new Date().toISOString(),
+        });
+        poesieChoisie = null;
+        poesieEtat = { cours: { id: ref.id }, partie: null };
+      }
+      document.getElementById("modal-libre").hidden = true;
+      loadPoesie();
+    } catch (err) {
+      console.error("Poésie", err);
+      e.currentTarget.disabled = false;
+      statut.textContent = "❌ Impossible d'enregistrer la poésie. Réessaie dans un moment.";
+    }
+  });
+  const suppr = corps.querySelector("#po-supprimer");
+  suppr?.addEventListener("click", async () => {
+    if (!suppr.dataset.confirme) { suppr.dataset.confirme = "1"; suppr.textContent = "⚠️ Touche encore pour supprimer pour de bon"; return; }
+    try {
+      await deleteDoc(doc(db, "coursAnglais", cours.id));
+      poesieChoisie = null;
+      poesieEtat = null;
+      document.getElementById("modal-libre").hidden = true;
+      loadPoesie();
+    } catch (err) {
+      console.error("Poésie", err);
+      statut.textContent = "❌ Impossible de supprimer la poésie.";
+    }
+  });
+}
+
+function enteteJeuPoesie(kicker) {
+  return `<div class="game-head hdr-poesie"><div class="modal-kicker">${kicker} · ${esc(portee().nom)}</div><h3>${esc(poesieEtat.cours.titre)}</h3></div>`;
+}
+
+function direVers(texte, rate, fin) {
+  if (!("speechSynthesis" in window)) return false;
+  const u = new SpeechSynthesisUtterance(texte);
+  const v = voixPour("fr");
+  if (v) u.voice = v;
+  u.lang = v?.lang || "fr-FR";
+  u.rate = rate;
+  u.onend = fin;
+  u.onerror = fin;
+  speechSynthesis.speak(u);
+  return true;
+}
+
+// 1. J'ÉCOUTE : lecture vers par vers, le vers lu s'allume ; toucher un vers le lit seul.
+function jeuEcoutePoesie() {
+  arreterPoesie();
+  const p = portee();
+  const corps = ouvrirLibre(`${enteteJeuPoesie("🔊 J'écoute")}
+    <div class="game-body">
+      <div class="po-vitesses"><button class="po-vitesse" data-rate="0.65">🐢 Lent</button><button class="po-vitesse active" data-rate="0.85">🙂 Normal</button></div>
+      <div class="po-lignes">${p.lignes.map((v, k) => `<button class="po-ligne${p.finsDePartie.has(k) && k < p.lignes.length - 1 ? " po-fin-partie" : ""}" data-k="${k}">${esc(v)}</button>`).join("")}</div>
+      <button class="btn-primary btn-block" id="po-play">▶ Écouter</button>
+      <div class="astuce">Touche un vers pour l'entendre tout seul.</div>
+    </div>`);
+  if (!("speechSynthesis" in window)) {
+    corps.querySelector(".game-body").innerHTML = `<div class="panel-info">😕 La lecture à voix haute ne marche pas sur cet appareil.</div>`;
+    return;
+  }
+  let rate = 0.85;
+  const btn = corps.querySelector("#po-play");
+  const lignes = [...corps.querySelectorAll(".po-ligne")];
+  const marquer = k => lignes.forEach((l, i) => l.classList.toggle("po-actif", i === k));
+  const fin = () => { poesieLecture = null; marquer(-1); btn.textContent = "▶ Écouter"; };
+  const lire = (k, enchainer) => {
+    arreterPoesie();
+    const jeton = {};
+    poesieLecture = jeton;
+    btn.textContent = "⏸ Arrêter";
+    const suivant = i => {
+      if (poesieLecture !== jeton) return;
+      if (i >= p.lignes.length || (!enchainer && i > k)) { fin(); return; }
+      marquer(i);
+      lignes[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+      direVers(p.lignes[i], rate, () => { if (poesieLecture === jeton) setTimeout(() => suivant(i + 1), enchainer ? (p.finsDePartie.has(i) ? 900 : 350) : 0); });
+    };
+    suivant(k);
+  };
+  btn.addEventListener("click", () => { if (poesieLecture) { arreterPoesie(); fin(); } else lire(0, true); });
+  lignes.forEach((l, k) => l.addEventListener("click", () => lire(k, false)));
+  corps.querySelectorAll(".po-vitesse").forEach(b => b.addEventListener("click", () => {
+    corps.querySelectorAll(".po-vitesse").forEach(x => x.classList.toggle("active", x === b));
+    rate = Number(b.dataset.rate);
+  }));
+}
+
+// 2. VERS PAR VERS : elle dit la suite dans sa tête, touche la carte, et le vrai texte apparaît.
+function jeuVersParVers() {
+  arreterPoesie();
+  const p = portee();
+  const corps = ouvrirLibre(`${enteteJeuPoesie("🃏 Vers par vers")}<div class="game-body"></div>`);
+  const body = corps.querySelector(".game-body");
+  const parPartie = poesieEtat.partie === null && poesieEtat.cours.parties.length > 1;
+  const choisir = () => {
+    body.innerHTML = `<p class="po-consigne">Combien de vers à la fois ?</p>
+      <div class="po-choix-pas">${[1, 2, 3, 4, 5].filter(n => n === 1 || n <= p.lignes.length).map(n => `<button class="po-pas" data-pas="${n}">${n} vers</button>`).join("")}
+      ${parPartie ? `<button class="po-pas po-pas-partie" data-pas="partie">Partie par partie</button>` : ""}</div>`;
+    body.querySelectorAll("[data-pas]").forEach(b => b.addEventListener("click", () => jouer(b.dataset.pas)));
+  };
+  const jouer = pas => {
+    const morceaux = [];
+    if (pas === "partie") poesieEtat.cours.parties.forEach(x => morceaux.push({ d: x.d - p.debut, f: x.f - p.debut }));
+    else for (let d = 0; d < p.lignes.length; d += Number(pas)) morceaux.push({ d, f: Math.min(d + Number(pas), p.lignes.length) });
+    let vus = 0;
+    const afficher = () => {
+      const fini = vus >= morceaux.length;
+      const prochain = morceaux[vus];
+      const n = prochain ? prochain.f - prochain.d : 0;
+      const quoi = pas === "partie"
+        ? `la partie ${vus + 1}`
+        : vus === 0 ? (n === 1 ? "le premier vers" : `les ${n} premiers vers`) : (n === 1 ? "le vers suivant" : `les ${n} vers suivants`);
+      const finVu = vus ? morceaux[vus - 1].f : 0;
+      const debutDernier = vus ? morceaux[vus - 1].d : 0;
+      body.innerHTML = `
+        <div class="po-revele">${p.lignes.slice(0, finVu).map((v, k) => `<div class="po-vers${k >= debutDernier ? " po-vers-nouveau" : ""}${p.finsDePartie.has(k) && k < p.lignes.length - 1 ? " po-fin-partie" : ""}">${esc(v)}</div>`).join("")}</div>
+        ${fini
+          ? `<div class="po-bravo">🎉 C'est la fin de ${poesieEtat.partie === null ? "la poésie" : "la partie"} !</div>
+             <button class="btn-primary btn-block" id="po-encore">🔁 Recommencer</button>
+             <button class="btn-ghost-small" id="po-changer">🔢 Changer le nombre de vers</button>`
+          : `<button class="po-carte" id="po-carte"><span class="po-carte-titre">💭 Dis ${quoi} dans ta tête…</span><span class="po-carte-sous">puis touche la carte pour vérifier</span></button>
+             <div class="po-avance">${vus} / ${morceaux.length}</div>
+             ${vus ? `<button class="btn-ghost-small" id="po-encore">🔁 Recommencer depuis le début</button>` : ""}`}`;
+      body.querySelector("#po-carte")?.addEventListener("click", () => { vus += 1; afficher(); body.querySelector(".po-vers-nouveau")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+      body.querySelector("#po-encore")?.addEventListener("click", () => { vus = 0; afficher(); });
+      body.querySelector("#po-changer")?.addEventListener("click", choisir);
+      if (fini && !estParent()) journaliser({ correct: true, source: "poesie-vers", question: `${poesieEtat.cours.titre} · ${p.nom} (vers par vers)` });
+    };
+    afficher();
+  };
+  choisir();
+}
+
+// 3. JE RÉCITE : le micro du navigateur transcrit, on compare au texte et on montre les écarts.
+function motsPoesie(texte) {
+  return String(texte || "").match(/[\p{L}\p{N}]+/gu) || [];
+}
+
+function normaliserMot(m) {
+  return m.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+function distanceMots(a, b) {
+  const ligne = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = ligne[0];
+    ligne[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = ligne[j];
+      ligne[j] = Math.min(ligne[j] + 1, ligne[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = tmp;
+    }
+  }
+  return ligne[b.length];
+}
+
+function memeMot(a, b) {
+  if (a === b) return true;
+  const n = Math.max(a.length, b.length);
+  if (n < 4) return false;
+  return distanceMots(a, b) <= (n >= 7 ? 2 : 1);
+}
+
+// Les petits mots (le, de, et, sur…) oubliés seuls ne comptent pas : le micro les avale souvent.
+const PETIT_MOT = 3;
+
+function comparerRecitation(lignes, dit) {
+  const attendus = [];
+  const affichage = lignes.map((ligne, l) => ligne.split(/(\s+)/).map(morceau => {
+    const mots = motsPoesie(morceau).map(m => { attendus.push({ l, n: normaliserMot(m), statut: "ok" }); return attendus.length - 1; });
+    return { texte: morceau, mots };
+  }));
+  const ditBrut = motsPoesie(dit);
+  const dits = ditBrut.map(normaliserMot);
+  const m = attendus.length, n = dits.length;
+  const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) {
+    dp[i][j] = memeMot(attendus[i].n, dits[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  }
+  const paires = [];
+  for (let i = 0, j = 0; i < m && j < n;) {
+    if (memeMot(attendus[i].n, dits[j]) && dp[i][j] === dp[i + 1][j + 1] + 1) { paires.push([i, j]); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else j++;
+  }
+  const ditParLigne = lignes.map(() => []);
+  const notes = {};
+  paires.forEach(([i, j]) => ditParLigne[attendus[i].l].push(ditBrut[j]));
+  const bornes = [[-1, -1], ...paires, [m, n]];
+  for (let k = 0; k < bornes.length - 1; k++) {
+    const [i0, j0] = bornes[k], [i1, j1] = bornes[k + 1];
+    const trou = attendus.slice(i0 + 1, i1).map((_, x) => i0 + 1 + x);
+    const ditTrou = ditBrut.slice(j0 + 1, j1);
+    if (!trou.length) continue;
+    if (ditTrou.length) ditParLigne[attendus[trou[0]].l].push(...ditTrou);
+    if (trou.every(i => attendus[i].n.length <= PETIT_MOT)) continue;
+    trou.forEach(i => { attendus[i].statut = ditTrou.length ? "change" : "oubli"; });
+    if (ditTrou.length) notes[trou[trou.length - 1]] = ditTrou.join(" ");
+  }
+  const dernierDit = paires.length ? paires[paires.length - 1][0] : -1;
+  attendus.forEach((a, i) => { if (i > dernierDit && a.statut === "oubli") a.statut = "pasrecite"; });
+  const etatLigne = lignes.map((_, l) => {
+    const tous = attendus.filter(a => a.l === l);
+    if (tous.length && tous.every(a => a.statut === "pasrecite" || (a.statut === "ok" && attendus.indexOf(a) > dernierDit))) return "pasrecite";
+    const siens = tous.filter(a => a.n.length > PETIT_MOT);
+    if (siens.length && siens.every(a => a.statut === "oubli")) return "saute";
+    return tous.some(a => a.statut === "oubli" || a.statut === "change") ? "erreur" : "ok";
+  });
+  const arrete = attendus.some(a => a.statut === "pasrecite");
+  return { affichage, attendus, notes, etatLigne, ditParLigne, arrete, rien: !ditBrut.length };
+}
+
+function htmlRecitation(res, lignes) {
+  return lignes.map((ligne, l) => {
+    const etat = res.etatLigne[l];
+    const mots = res.affichage[l].map(({ texte, mots }) => {
+      if (!mots.length || etat === "saute" || etat === "pasrecite") return esc(texte);
+      const statuts = mots.map(i => res.attendus[i].statut);
+      const cls = statuts.includes("change") ? "po-m-change" : statuts.includes("oubli") ? "po-m-oubli" : statuts.includes("pasrecite") ? "po-m-pasrecite" : "";
+      const note = mots.map(i => res.notes[i]).find(Boolean);
+      return `${cls ? `<span class="${cls}">${esc(texte)}</span>` : esc(texte)}${note ? ` <span class="po-dit">(j'ai entendu « ${esc(note)} »)</span>` : ""}`;
+    }).join("");
+    const marque = etat === "saute" ? `<span class="po-saute-tag">vers oublié</span>` : "";
+    return `<button class="po-ligne po-l-${etat}" data-l="${l}">${mots}${marque}</button>`;
+  }).join("");
+}
+
+function jeuRecitePoesie() {
+  arreterPoesie();
+  const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const p = portee();
+  const cours = poesieEtat.cours;
+  const corps = ouvrirLibre(`${enteteJeuPoesie("🎤 Je récite")}<div class="game-body"></div>`);
+  const body = corps.querySelector(".game-body");
+  if (!Reco) {
+    body.innerHTML = `<div class="panel-info">😕 Le micro ne sait pas écouter dans ce navigateur. Essaie avec Chrome, sur la tablette ou sur l'ordinateur.</div>`;
+    return;
+  }
+  const quoi = poesieEtat.partie === null ? "toute la poésie" : `la partie ${poesieEtat.partie + 1}`;
+  const accueil = () => {
+    body.innerHTML = `<p class="po-consigne">Quand tu es prête, touche 🎤 et récite <b>${quoi}</b>.<br>Touche ⏹ quand tu as fini.</p>
+      <button class="po-micro" id="po-micro">🎤</button>
+      <div class="po-etat" id="po-etat">Touche le micro pour commencer</div>`;
+    body.querySelector("#po-micro").addEventListener("click", demarrer);
+  };
+  const demarrer = async () => {
+    arreterPoesie();
+    const etat = { actif: true, fini: false, analyse: false, finals: [], interim: "", morceaux: [], url: null };
+    body.innerHTML = `<p class="po-consigne">Récite <b>${quoi}</b>…</p>
+      <button class="po-micro po-micro-actif" id="po-stop">⏹</button>
+      <div class="po-etat" id="po-etat">🎧 J'écoute…</div>`;
+    // Sur Android le micro ne peut pas servir à la fois à l'enregistrement et à la reconnaissance.
+    if (!ANDROID && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
+      try {
+        etat.flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+        etat.enreg = new MediaRecorder(etat.flux);
+        etat.enreg.ondataavailable = e => { if (e.data.size) etat.morceaux.push(e.data); };
+        etat.enreg.start();
+      } catch (err) { console.warn("Enregistrement", err); }
+    }
+    const couper = () => {
+      try { if (etat.enreg?.state === "recording") etat.enreg.stop(); } catch {}
+      etat.flux?.getTracks().forEach(t => t.stop());
+    };
+    const reco = new Reco();
+    reco.lang = "fr-FR";
+    reco.interimResults = true;
+    reco.continuous = !ANDROID;
+    reco.maxAlternatives = 1;
+    const majEtat = () => {
+      const nb = motsPoesie([...etat.finals, etat.interim].join(" ")).length;
+      const el = body.querySelector("#po-etat");
+      if (el) el.textContent = nb ? `🎧 J'écoute… (${nb} mot${nb > 1 ? "s" : ""} entendu${nb > 1 ? "s" : ""})` : "🎧 J'écoute…";
+    };
+    reco.onresult = e => {
+      etat.interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) etat.finals.push(r[0].transcript); else etat.interim += r[0].transcript;
+      }
+      majEtat();
+    };
+    reco.onerror = e => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { etat.actif = false; etat.erreur = "Le micro n'est pas autorisé. Autorise-le dans le navigateur, puis réessaie."; }
+      else if (e.error === "network") { etat.actif = false; etat.erreur = "Le micro a besoin d'internet pour comprendre. Vérifie la connexion, puis réessaie."; }
+      else if (e.error === "audio-capture") { etat.actif = false; etat.erreur = "Je ne trouve pas de micro sur cet appareil."; }
+    };
+    const analyser = () => {
+      if (etat.analyse) return;
+      etat.analyse = true;
+      couper();
+      setTimeout(() => afficherResultat([...etat.finals, etat.interim].join(" "), etat), 150);
+    };
+    reco.onend = () => {
+      if (etat.actif) { try { reco.start(); } catch {} return; }
+      if (etat.fini) { analyser(); return; }
+      couper();
+      if (etat.erreur) body.innerHTML = `<div class="panel-info">😕 ${esc(etat.erreur)}</div><button class="btn-primary btn-block" id="po-encore">🔁 Réessayer</button>`;
+      body.querySelector("#po-encore")?.addEventListener("click", accueil);
+    };
+    poesieMicro = { stop: () => { etat.actif = false; etat.analyse = true; try { reco.abort(); } catch {} couper(); } };
+    try { reco.start(); } catch (err) { console.error(err); }
+    body.querySelector("#po-stop").addEventListener("click", () => {
+      etat.actif = false;
+      etat.fini = true;
+      poesieMicro = null;
+      body.querySelector("#po-etat").textContent = "⏳ Je regarde ce que tu as dit…";
+      try { reco.stop(); } catch { analyser(); }
+      setTimeout(analyser, 2500);
+    });
+  };
+  const afficherResultat = (dit, etat) => {
+    const res = comparerRecitation(p.lignes, dit);
+    const audio = etat.morceaux.length ? URL.createObjectURL(new Blob(etat.morceaux, { type: etat.enreg?.mimeType || "audio/webm" })) : null;
+    if (res.rien) {
+      body.innerHTML = `<div class="panel-info">🤔 Je n'ai rien entendu. Approche-toi du micro et parle un peu plus fort.</div><button class="btn-primary btn-block" id="po-encore">🔁 Réessayer</button>`;
+      body.querySelector("#po-encore").addEventListener("click", accueil);
+      return;
+    }
+    const recites = res.etatLigne.map((e, l) => l).filter(l => res.etatLigne[l] !== "pasrecite");
+    const sautes = res.etatLigne.filter(e => e === "saute").length;
+    let oublis = 0, changes = 0;
+    res.affichage.forEach((mots, l) => {
+      if (res.etatLigne[l] !== "erreur") return;
+      mots.forEach(({ mots: ids }) => {
+        const st = ids.map(i => res.attendus[i].statut);
+        if (st.includes("change")) changes += 1; else if (st.includes("oubli")) oublis += 1;
+      });
+    });
+    const arrete = res.arrete;
+    const sansFaute = !sautes && !oublis && !changes;
+    const morceauxBilan = [
+      oublis && `${oublis} mot${oublis > 1 ? "s" : ""} oublié${oublis > 1 ? "s" : ""}`,
+      changes && `${changes} mot${changes > 1 ? "s" : ""} différent${changes > 1 ? "s" : ""}`,
+      sautes && `${sautes} vers oublié${sautes > 1 ? "s" : ""}`,
+    ].filter(Boolean);
+    body.innerHTML = `
+      <div class="po-bilan${sansFaute ? " po-bilan-ok" : ""}">${sansFaute ? (arrete ? "👍 Aucune erreur jusqu'où tu es allée !" : "🎉 Bravo, je n'ai entendu aucune erreur !") : `Voici ce que j'ai remarqué : ${morceauxBilan.join(" · ")}`}</div>
+      ${arrete ? `<div class="po-arret">Tu t'es arrêtée avant la fin : la suite est en gris.</div>` : ""}
+      <div class="po-legende"><span class="po-m-oubli">oublié</span> <span class="po-m-change">différent</span></div>
+      <div class="po-lignes po-resultat">${htmlRecitation(res, p.lignes)}</div>
+      <div class="astuce">Touche un vers pour l'écouter. Le micro peut mal entendre : si tu es sûre de toi, c'est peut-être lui qui s'est trompé 😉</div>
+      ${audio ? `<div class="po-reecoute">🎧 Je me réécoute :<audio controls src="${audio}"></audio></div>` : ""}
+      <details class="po-brut"><summary>Ce que le micro a entendu</summary>${esc(dit)}</details>
+      <button class="btn-primary btn-block" id="po-encore">🔁 Recommencer</button>`;
+    body.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", () => {
+      arreterPoesie();
+      direVers(p.lignes[Number(b.dataset.l)], 0.85, () => {});
+    }));
+    body.querySelector("#po-encore").addEventListener("click", accueil);
+    if (estParent()) return;
+    recites.forEach(l => journaliser({
+      correct: res.etatLigne[l] === "ok", source: "poesie",
+      question: `${cours.titre} · vers ${p.debut + l + 1}`,
+      reponse: res.etatLigne[l] === "saute" ? "" : res.ditParLigne[l].join(" "),
+      attendu: p.lignes[l],
+    }));
+    const ancien = cours.suivi?.[p.cle] || {};
+    const reussiLe = sansFaute && !arrete ? todayISO() : ancien.reussiLe || null;
+    const nouveau = { le: todayISO(), essais: (ancien.essais || 0) + 1, erreurs: oublis + changes + sautes, ...(reussiLe ? { reussiLe } : {}) };
+    cours.suivi = { ...(cours.suivi || {}), [p.cle]: nouveau };
+    updateDoc(doc(db, "coursAnglais", cours.id), { [`suivi.${p.cle}`]: nouveau }).catch(err => console.error("Suivi poésie", err));
+  };
+  accueil();
 }
 
 window.__appPrete = true;
