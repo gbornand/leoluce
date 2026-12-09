@@ -5,7 +5,19 @@ const C1 = "Chapter 1 · The United Kingdom: 4 nations but 1 kingdom";
 const C2 = "Chapter 2 · Mirror, mirror, who am I?";
 const C3 = "Chapter 3 · My life in New York City";
 
+const C0 = "Rentrée · Classroom rules";
+
 const lecons = [
+  { chapitre: C0, date: "2026-09-02", titre: "Classroom rules", lignes: [
+    "1) I {r:must not / mustn't} be late.",
+    "2) I {r:must} listen to the teacher.",
+    "3) I {r:must} have my copybook.",
+    "4) I {r:must} be quiet.",
+    "5) I {r:must} raise my hand.",
+    "6) I {r:must not / mustn't} speak with my classmates.",
+    "!{r:On utilise « must » pour parler d'une obligation et « must not / mustn't » pour parler d'une interdiction.}",
+    "I promise to respect / follow the rules.",
+  ] },
   { chapitre: C1, date: "2026-09-09", titre: "How is the United Kingdom a diverse but united nation?", lignes: [
     "1) The United Kingdom {b:is made of} four countries: England, Scotland, Northern Ireland and Wales.",
     "2) The {b:capital city} of England is {b:London} and the capital city of Scotland is {b:Edinburgh}. The capital city of Northern Ireland is {b:Belfast} and the capital city of Wales is {b:Cardiff}.",
@@ -21,7 +33,7 @@ const lecons = [
     "4) The flag of Northern Ireland has a red cross to represent {b:Saint Patrick} who is the patron saint. People {b:celebrate} {b:Saint Patrick's Day} in March.",
     "5) Each country has {b:its own} flag but they {b:share} a common flag: {b:the Union Jack}.",
   ] },
-  { chapitre: C1, date: "2026-09-15", titre: "Welsh activities", lignes: [
+  { chapitre: C1, date: "2026-09-15", titre: "Welsh activities", consigne: "À apprendre (groupe 1) : paragraphes 1, 2, 5 et 6", lignes: [
     "1) {r:I would like to} {b:swim} in the {b:lake} because I love swimming.",
     "2) {r:I would like to} {b:ride a bike} because you can {b:visit} the {b:city} at the same time.",
     "3) {r:I would like to} play basketball because I like to {b:practice}.",
@@ -36,7 +48,7 @@ const lecons = [
     "4) I {r:would love to} {b:travel} by car because you can {b:explore} the country.",
     "5) I {r:would like to} {b:jump from a cliff} as it is really {b:impressive}. I would feel {b:brave}.",
   ] },
-  { chapitre: C1, date: "2026-09-18", titre: "The best town in England", lignes: [
+  { chapitre: C1, date: "2026-09-18", titre: "The best town in England", consigne: "À apprendre (groupe 1) : paragraphes 1, 2 et 5", lignes: [
     "1) {r:I think that} Manchester is {b:the best} English city as you can visit many {b:impressive} museums like the National Football Museum.",
     "2) {r:I think that} London is the best English city because there is an {b:amazing} river and a {b:wonderful} park. You {r:should} visit Hyde Park.",
     "3) You {r:should} visit the famous university in Cambridge and {b:explore} the gardens. Do you know that some Harry Potter scenes were shot here?",
@@ -101,10 +113,10 @@ const lecons = [
     "3) I think that {r:the best} borough is Brooklyn as you can go to the {b:amusement park}. {r:The best} borough is Staten Island because you can take a {b:ferry} (= boat) to visit the Statue of Liberty.",
     "4) {b:In my opinion}, the Bronx is {r:the worst} borough because it is very dangerous and I do not like basketball.",
   ] },
-  { chapitre: C3, date: "2026-12-03", titre: "Different grades and school systems", lignes: [
-    "1) American students eat lunch early. They only have 30 (thirty) minutes to eat, {r:whereas} in France, you have at least 1 hour to have lunch.",
-    "2) In the United States, American pupils finish school at 2:30 PM. {r:However}, French pupils go home at 5 PM.",
-    "3) The best school system is the French one because we start preschool one year after American students. In the United States, you go to preschool when you are 2 years old, {r:whereas} in France, you go to preschool when you are 3.",
+  { chapitre: C3, date: "2026-12-03", titre: "American grades versus French grades", lignes: [
+    "1) American students eat lunch {b:early}. They only have 30 minutes to eat, {r:whereas} in France, you have {b:at least} 1 hour to {b:have lunch}.",
+    "2) In the United States, American {b:pupils} finish school at 2:30 PM. {r:However}, French pupils go home at 5 PM.",
+    "3) The {b:best school system} is the French one because we start {b:preschool} one year after American students. In the United States, you go to preschool when you are 2 years old, {r:yet}, in France, you go to preschool when you are 3 and {b:until} you are 5.",
   ] },
   { chapitre: C3, date: "2026-12-08", titre: "Two similar sports", lignes: [
     "1) We can see many {b:men}. A player is wearing a {b:jersey} and a {b:helmet}. Another one is wearing {b:gloves} and a {b:cap}. They {b:practice} different sports: baseball, basket and hockey. To play baseball, a player {b:has to throw} a ball and another player must {b:catch} it.",
@@ -152,11 +164,12 @@ const SENS = {
     "desk": ["un bureau (le meuble)", "nom"], "globe": ["un globe terrestre", "nom"], "holding": ["en train de tenir (to hold = tenir)", "verbe"], "in front of": ["devant", "autre"],
     "famous town": ["une ville célèbre", "nom"], "nickname": ["un surnom", "nom"], "boroughs": ["des arrondissements, des quartiers (de New York)", "nom"],
     "amusement park": ["un parc d'attractions", "nom"], "ferry": ["un ferry (un bateau)", "nom"], "In my opinion": ["à mon avis", "autre"],
-    "men": ["des hommes", "nom"], "jersey": ["un maillot", "nom"], "gloves": ["des gants", "nom"], "cap": ["une casquette", "nom"], "has to throw": ["doit lancer", "verbe"],
+    "men": ["des hommes", "nom"], "early": ["tôt", "autre"], "at least": ["au moins", "autre"], "have lunch": ["déjeuner", "verbe"],
+    "best school system": ["le meilleur système scolaire", "nom"], "preschool": ["la maternelle", "nom"], "until": ["jusqu'à", "autre"], "jersey": ["un maillot", "nom"], "gloves": ["des gants", "nom"], "cap": ["une casquette", "nom"], "has to throw": ["doit lancer", "verbe"],
     "catch": ["attraper", "verbe"], "Streetball": ["le streetball (basket de rue)", "nom"], "outside": ["dehors", "autre"], "inside": ["à l'intérieur", "autre"],
   },
   rouge: {
-    "I would like to": ["j'aimerais… (+ verbe)"], "would love to": ["j'adorerais… (I would love to + verbe)"], "would like to": ["j'aimerais… (I would like to + verbe)"],
+    "I would like to": ["j'aimerais… (+ verbe)"], "must": ["je dois (obligation)"], "must not / mustn't": ["je ne dois pas (interdiction)"], "would love to": ["j'adorerais… (I would love to + verbe)"], "would like to": ["j'aimerais… (I would like to + verbe)"],
     "I think that": ["je pense que"], "should": ["devrais / devrait (pour donner un conseil)"], "I believe that": ["je crois que"], "in my opinion": ["à mon avis"],
     "If I were": ["si j'étais"], "I would be": ["je serais"], "At the top": ["en haut"], "In the middle": ["au milieu"], "At the bottom": ["en bas"],
     "the strongest": ["le plus fort (adjectif court : the + adjectif + -est)"], "the most serious": ["le plus sérieux (adjectif long : the most + adjectif)"],

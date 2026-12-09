@@ -6516,6 +6516,7 @@ function ouvrirLeconCahier(cahier, index) {
         <button class="btn-ghost-small${cahierCache ? " actif" : ""}" id="ca-cacher">${cahierCache ? "👀 Tout montrer" : "🙈 Cacher les mots en couleur"}</button>
         <button class="btn-ghost-small" id="ca-ecouter">🔊 Tout écouter</button>
       </div>
+      ${l.consigne ? `<div class="ca-consigne">📌 ${esc(l.consigne)}</div>` : ""}
       ${cahierCache ? `<div class="astuce">Récite dans ta tête, puis touche un trou pour vérifier.</div>` : ""}
       <div class="ca-texte">${l.lignes.map((ligne, k) => {
         const { regle, html } = htmlLigneCahier(ligne, cahierCache);

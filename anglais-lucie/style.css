@@ -1183,3 +1183,5 @@ body:has(#modal-libre:not([hidden])) .po-texte { visibility: hidden; }
 .ca-sens { color: #4a4570; }
 .ca-sens-caches .ca-sens { color: transparent; background: #e9e5fb; border-radius: 6px; cursor: pointer; min-width: 80px; }
 .ca-sens-caches .ca-sens.ca-revele { color: #4a4570; background: transparent; }
+
+.ca-consigne { background: #fff3b0; border-radius: 10px; padding: 8px 12px; font-weight: 700; color: #5a4a00; margin: 6px 0; }
