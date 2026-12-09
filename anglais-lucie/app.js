@@ -6558,33 +6558,44 @@ function ouvrirLeconCahier(cahier, index) {
   afficher();
 }
 
-function ouvrirRecapCahier(cahier, couleur) {
+let recapEtat = { chapitre: "", sens: false, mot: false };
+
+function ouvrirRecapCahier(cahier, couleur, chapitre = recapEtat.chapitre) {
   arreterPoesie();
-  const mots = motsCouleurCahier(cahier, couleur);
+  const tousMots = motsCouleurCahier(cahier, couleur);
   const titre = couleur === "bleu" ? "🔵 Récap des mots en bleu" : "🔴 Récap des mots en rouge";
   const ordreLecon = new Map(cahier.lecons.map((l, i) => [l.titre, i]));
+  const chapitreDeLecon = new Map(cahier.lecons.map(l => [l.titre, l.chapitre || ""]));
+  const themeDe = n => n.theme || infoMot(n)?.theme || "";
+  const chapitres = [...new Set(cahier.lecons.map(l => l.chapitre || ""))].reverse().filter(c => tousMots.some(n => chapitreDeLecon.get(themeDe(n)) === c));
+  if (chapitre && !chapitres.includes(chapitre)) chapitre = "";
+  recapEtat.chapitre = chapitre;
+  const mots = tousMots.filter(n => !chapitre || chapitreDeLecon.get(themeDe(n)) === chapitre);
   const parLecon = new Map();
   mots.forEach(n => {
-    const t = n.theme || infoMot(n)?.theme || "";
+    const t = themeDe(n);
     if (!parLecon.has(t)) parLecon.set(t, []);
     parLecon.get(t).push(n);
   });
   const groupes = [...parLecon.entries()].sort((a, b) => (ordreLecon.get(b[0]) ?? -1) - (ordreLecon.get(a[0]) ?? -1));
+  const court = c => c.split(" · ")[0] || "Autres";
   const corps = ouvrirLibre(`<div class="game-head ${couleur === "bleu" ? "hdr-ca-bleu" : "hdr-ca-rouge"}"><div class="modal-kicker">📓 Mon cahier ${matiereCourante === "espagnol" ? "d'espagnol" : "d'anglais"}</div><h3>${titre}</h3></div>
     <div class="game-body">
+      ${chapitres.length > 1 ? `<div class="vf-cats ca-filtre-chap">${[["", "Tout"], ...chapitres.map(c => [c, court(c)])].map(([k, l]) => `<button class="vf-cat${chapitre === k ? " actif" : ""}" data-chap="${esc(k)}" title="${esc(k)}">${esc(l)}</button>`).join("")}</div>` : ""}
       <div class="vocab-resume"><b>${mots.length}</b> ${couleur === "bleu" ? "mots" : "tournures"} · ${pctDe(mots)} % su</div>
       <div class="theme-actions">${boutonsRevisionVocab("crev")}</div>
-      <div class="ca-masquers"><label class="ca-masquer"><input type="checkbox" id="ca-masquer-sens"> Cacher le sens</label><label class="ca-masquer"><input type="checkbox" id="ca-masquer-mot"> Cacher le mot</label></div>
+      <div class="ca-masquers"><label class="ca-masquer"><input type="checkbox" id="ca-masquer-sens"${recapEtat.sens ? " checked" : ""}> Cacher le sens</label><label class="ca-masquer"><input type="checkbox" id="ca-masquer-mot"${recapEtat.mot ? " checked" : ""}> Cacher le mot</label></div>
       <div class="astuce">Coche une case pour te tester, puis touche un trou pour vérifier.</div>
-      <div class="ca-recap-liste">${groupes.map(([t, ns]) => `
+      <div class="ca-recap-liste${recapEtat.sens ? " ca-sens-caches" : ""}${recapEtat.mot ? " ca-mots-caches" : ""}">${groupes.map(([t, ns]) => `
         <div class="exemples-title">${esc(t || "Autres")}</div>
         ${ns.map(n => `<div class="ca-recap-ligne"><span class="ca-terme ${couleur === "bleu" ? "ca-bleu" : "ca-rouge"}">${esc(n.label)}</span><span class="ca-sens">${esc(tradDe(n))}</span></div>`).join("")}`).join("")}
       </div>
     </div>`);
-  corps.querySelectorAll("[data-crev]").forEach(b => b.addEventListener("click", () => lancerRevisionVocab(b.dataset.crev, titre.replace(/^\S+\s/, ""), mots)));
+  corps.querySelectorAll("[data-chap]").forEach(b => b.addEventListener("click", () => ouvrirRecapCahier(cahier, couleur, b.dataset.chap)));
+  corps.querySelectorAll("[data-crev]").forEach(b => b.addEventListener("click", () => lancerRevisionVocab(b.dataset.crev, `${titre.replace(/^\S+\s/, "")}${chapitre ? ` · ${court(chapitre)}` : ""}`, mots)));
   const liste = corps.querySelector(".ca-recap-liste");
-  corps.querySelector("#ca-masquer-sens").addEventListener("change", e => liste.classList.toggle("ca-sens-caches", e.target.checked));
-  corps.querySelector("#ca-masquer-mot").addEventListener("change", e => liste.classList.toggle("ca-mots-caches", e.target.checked));
+  corps.querySelector("#ca-masquer-sens").addEventListener("change", e => { recapEtat.sens = e.target.checked; liste.classList.toggle("ca-sens-caches", recapEtat.sens); });
+  corps.querySelector("#ca-masquer-mot").addEventListener("change", e => { recapEtat.mot = e.target.checked; liste.classList.toggle("ca-mots-caches", recapEtat.mot); });
   liste.querySelectorAll(".ca-sens, .ca-terme").forEach(s => s.addEventListener("click", () => s.classList.add("ca-revele")));
 }
 
