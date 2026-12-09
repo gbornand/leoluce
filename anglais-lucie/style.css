@@ -1191,3 +1191,7 @@ body:has(#modal-libre:not([hidden])) .po-texte { visibility: hidden; }
 .ca-acces-emoji { font-size: 32px; }
 .ca-acces-sous { font-size: 13px; opacity: .92; }
 .ca-acces-fleche { margin-left: auto; font-size: 28px; font-weight: 800; }
+.ca-masquers { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.ca-mots-caches .ca-terme { color: transparent !important; background: #e9e5fb; border-radius: 6px; cursor: pointer; min-width: 80px; }
+.ca-mots-caches .ca-terme.ca-bleu.ca-revele { color: #1f5fd6 !important; background: transparent; }
+.ca-mots-caches .ca-terme.ca-rouge.ca-revele { color: #d6332a !important; background: transparent; }

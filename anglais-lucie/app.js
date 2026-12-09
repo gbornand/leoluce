@@ -6557,7 +6557,8 @@ function ouvrirRecapCahier(cahier, couleur) {
     <div class="game-body">
       <div class="vocab-resume"><b>${mots.length}</b> ${couleur === "bleu" ? "mots" : "tournures"} · ${pctDe(mots)} % su</div>
       <div class="theme-actions">${boutonsRevisionVocab("crev")}</div>
-      <label class="ca-masquer"><input type="checkbox" id="ca-masquer-sens"> Cacher le sens (pour me tester)</label>
+      <div class="ca-masquers"><label class="ca-masquer"><input type="checkbox" id="ca-masquer-sens"> Cacher le sens</label><label class="ca-masquer"><input type="checkbox" id="ca-masquer-mot"> Cacher le mot</label></div>
+      <div class="astuce">Coche une case pour te tester, puis touche un trou pour vérifier.</div>
       <div class="ca-recap-liste">${groupes.map(([t, ns]) => `
         <div class="exemples-title">${esc(t || "Autres")}</div>
         ${ns.map(n => `<div class="ca-recap-ligne"><span class="ca-terme ${couleur === "bleu" ? "ca-bleu" : "ca-rouge"}">${esc(n.label)}</span><span class="ca-sens">${esc(tradDe(n))}</span></div>`).join("")}`).join("")}
@@ -6566,7 +6567,8 @@ function ouvrirRecapCahier(cahier, couleur) {
   corps.querySelectorAll("[data-crev]").forEach(b => b.addEventListener("click", () => lancerRevisionVocab(b.dataset.crev, titre.replace(/^\S+\s/, ""), mots)));
   const liste = corps.querySelector(".ca-recap-liste");
   corps.querySelector("#ca-masquer-sens").addEventListener("change", e => liste.classList.toggle("ca-sens-caches", e.target.checked));
-  liste.querySelectorAll(".ca-sens").forEach(s => s.addEventListener("click", () => s.classList.add("ca-revele")));
+  corps.querySelector("#ca-masquer-mot").addEventListener("change", e => liste.classList.toggle("ca-mots-caches", e.target.checked));
+  liste.querySelectorAll(".ca-sens, .ca-terme").forEach(s => s.addEventListener("click", () => s.classList.add("ca-revele")));
 }
 
 document.addEventListener("click", (e) => { if (e.target.closest("#ca-acces")) document.querySelector('.tab-btn[data-tab="cahier"]')?.click(); });
