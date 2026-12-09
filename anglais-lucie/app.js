@@ -266,7 +266,7 @@ function appliquerMatiere() {
   document.getElementById("btn-autre-seance").style.display = parent ? "none" : "";
   document.querySelector('.tab-btn[data-tab="notions"]').hidden = special;
   document.querySelector('.tab-btn[data-tab="vocab"]').hidden = special;
-  document.querySelector('.tab-btn[data-tab="cahier"]').hidden = !(matiereCourante === "anglais" && eleveInfo()?.niveau === "college");
+  document.querySelector('.tab-btn[data-tab="cahier"]').hidden = !(LANGUES_UI.includes(matiereCourante) && eleveInfo()?.niveau === "college");
   document.querySelector('.tab-btn[data-tab="vocab"]').textContent = LANGUES_UI.includes(matiereCourante) ? "🔤 Tout mon vocabulaire" : `${ui().emoji} Tout à savoir`;
   document.querySelector('.tab-btn[data-tab="add"]').hidden = tables || musique || japonais || fractions || verbes || poesie;
   document.querySelector('.tab-btn[data-tab="dictee"]').hidden = !dictee;
@@ -1465,7 +1465,7 @@ async function loadVocab() {
   el.innerHTML = `
     <h3 class="section-title">${esc(LANGUES_UI.includes(matiereCourante) ? "🔤 Tout mon vocabulaire" : `${ui().savoir} — tout`)} <span>${tout.length}</span></h3>
     <div class="vocab-filtres">
-      <select id="vf-cours" aria-label="Cours"><option value="">Tous mes cours</option>${cahierId ? `<option value="${esc(cahierId)}">📓 Mon cahier d'anglais</option>` : ""}${options}</select>
+      <select id="vf-cours" aria-label="Cours"><option value="">Tous mes cours</option>${cahierId ? `<option value="${esc(cahierId)}">📓 Mon cahier ${matiereCourante === "espagnol" ? "d'espagnol" : "d'anglais"}</option>` : ""}${options}</select>
       ${avecCouleurs ? `<div class="vf-cats">${[["", "Toutes couleurs"], ["bleu", "🔵 Mots en bleu"], ["rouge", "🔴 Mots en rouge"]].map(([k, l]) => `<button class="vf-cat${vocabFiltre.coul === k ? " actif" : ""}" data-coul="${k}">${l}</button>`).join("")}</div>` : ""}
       ${avecCats ? `<div class="vf-cats">${[["", "Tous"], ...cats].map(([k, l]) => `<button class="vf-cat${vocabFiltre.cat === k ? " actif" : ""}" data-cat="${k}">${l}</button>`).join("")}</div>` : ""}
     </div>
@@ -6451,10 +6451,11 @@ async function loadCahier() {
     el.innerHTML = `<div class="panel-info">❌ Impossible de charger le cahier. Recharge la page.</div>`;
     return;
   }
-  if (eleve !== eleveCourant || matiereCourante !== "anglais") return;
+  if (eleve !== eleveCourant || !LANGUES_UI.includes(matiereCourante)) return;
   const cahier = cahierCourant();
+  const deLangue = matiereCourante === "espagnol" ? "d'espagnol" : "d'anglais";
   if (!cahier || !Array.isArray(cahier.lecons) || !cahier.lecons.length) {
-    el.innerHTML = `<div class="panel-info">📓 Ton cahier d'anglais n'est pas encore retranscrit. Prends en photo les pages de ton cahier dans « + Un cours » : elles seront recopiées ici avec les couleurs de ta prof.</div>`;
+    el.innerHTML = `<div class="panel-info">📓 Ton cahier ${matiereCourante === "espagnol" ? "d'espagnol" : "d'anglais"} n'est pas encore retranscrit. Prends en photo les pages de ton cahier dans « + Un cours » : elles seront recopiées ici avec les couleurs de ta prof.</div>`;
     return;
   }
   const bleus = motsCouleurCahier(cahier, "bleu"), rouges = motsCouleurCahier(cahier, "rouge");
@@ -6466,9 +6467,10 @@ async function loadCahier() {
   });
   el.innerHTML = `
     <div class="ca-hero">
-      <div class="dic-kicker">📓 Mon cahier d'anglais</div>
+      <div class="dic-kicker">📓 Mon cahier ${deLangue}</div>
       <h2>Les cours de ta prof</h2>
-      <div class="ca-legende"><span class="ca-bleu">en bleu</span> le vocabulaire · <span class="ca-rouge">en rouge</span> les tournures et les règles</div>
+      <div class="ca-legende"><span class="ca-bleu">en bleu</span> le vocabulaire · <span class="ca-rouge">en rouge</span> les tournures et la grammaire</div>
+      ${cahier.legende ? `<div class="ca-legende-note">${esc(cahier.legende)}</div>` : ""}
     </div>
     <div class="ca-recaps">
       <button class="ca-recap ca-recap-bleu" data-recap="bleu"><span class="tc-emoji">🔵</span><span class="tc-title">Récap des mots en bleu</span><span class="tc-sub">${bleus.length} mots · ${pctDe(bleus)} % su</span></button>
@@ -6491,7 +6493,7 @@ function lireLignesCahier(lignes, depuis, surFin) {
     surFin?.(i);
     const brut = lignes[i];
     const u = new SpeechSynthesisUtterance(texteLigneCahier(brut));
-    const langue = brut.startsWith("!") ? "fr" : "en";
+    const langue = brut.startsWith("!") ? "fr" : langueMatiere(matiereCourante);
     const v = voixPour(langue);
     if (v) u.voice = v;
     u.lang = v?.lang || CODES_LANGUE[langue];
@@ -6549,7 +6551,7 @@ function ouvrirRecapCahier(cahier, couleur) {
     parLecon.get(t).push(n);
   });
   const groupes = [...parLecon.entries()].sort((a, b) => (ordreLecon.get(a[0]) ?? 99) - (ordreLecon.get(b[0]) ?? 99));
-  const corps = ouvrirLibre(`<div class="game-head ${couleur === "bleu" ? "hdr-ca-bleu" : "hdr-ca-rouge"}"><div class="modal-kicker">📓 Mon cahier d'anglais</div><h3>${titre}</h3></div>
+  const corps = ouvrirLibre(`<div class="game-head ${couleur === "bleu" ? "hdr-ca-bleu" : "hdr-ca-rouge"}"><div class="modal-kicker">📓 Mon cahier ${matiereCourante === "espagnol" ? "d'espagnol" : "d'anglais"}</div><h3>${titre}</h3></div>
     <div class="game-body">
       <div class="vocab-resume"><b>${mots.length}</b> ${couleur === "bleu" ? "mots" : "tournures"} · ${pctDe(mots)} % su</div>
       <div class="theme-actions">${boutonsRevisionVocab("crev")}</div>
