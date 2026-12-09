@@ -224,7 +224,7 @@ function reinitialiserEcran() {
   document.getElementById("modal-libre").hidden = true;
   document.getElementById("modal-notion").hidden = true;
   clearInterval(jeuTimer);
-  ["dashboard-contenu", "dictee-contenu", "tables-contenu", "musique-contenu", "japonais-contenu", "fractions-contenu", "verbes-contenu", "poesie-contenu", "jeuxfr-contenu", "controles-contenu", "notions-list", "songs-list", "vocab-questions", "gram-questions", "ce-questions", "figure-du-jour", "contexte-bar"]
+  ["dashboard-contenu", "dictee-contenu", "tables-contenu", "musique-contenu", "japonais-contenu", "fractions-contenu", "verbes-contenu", "poesie-contenu", "cahier-contenu", "jeuxfr-contenu", "controles-contenu", "notions-list", "songs-list", "vocab-questions", "gram-questions", "ce-questions", "figure-du-jour", "contexte-bar"]
     .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
   document.getElementById("today-score").hidden = true;
   document.getElementById("today-content").hidden = true;
@@ -239,6 +239,7 @@ function reinitialiserEcran() {
   document.querySelector('.tab-btn[data-tab="fractions"]').hidden = true;
   document.querySelector('.tab-btn[data-tab="verbes"]').hidden = true;
   document.querySelector('.tab-btn[data-tab="poesie"]').hidden = true;
+  document.querySelector('.tab-btn[data-tab="cahier"]').hidden = true;
   document.querySelector('.tab-btn[data-tab="jeuxfr"]').hidden = true;
   document.querySelector('.tab-btn[data-tab="controles"]').hidden = true;
   document.getElementById("dst-bandeau").hidden = true;
@@ -265,6 +266,7 @@ function appliquerMatiere() {
   document.getElementById("btn-autre-seance").style.display = parent ? "none" : "";
   document.querySelector('.tab-btn[data-tab="notions"]').hidden = special;
   document.querySelector('.tab-btn[data-tab="vocab"]').hidden = special;
+  document.querySelector('.tab-btn[data-tab="cahier"]').hidden = !(matiereCourante === "anglais" && eleveInfo()?.niveau === "college");
   document.querySelector('.tab-btn[data-tab="vocab"]').textContent = LANGUES_UI.includes(matiereCourante) ? "🔤 Tout mon vocabulaire" : `${ui().emoji} Tout à savoir`;
   document.querySelector('.tab-btn[data-tab="add"]').hidden = tables || musique || japonais || fractions || verbes || poesie;
   document.querySelector('.tab-btn[data-tab="dictee"]').hidden = !dictee;
@@ -332,6 +334,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.getElementById(`tab-${btn.dataset.tab}`).hidden = false;
     if (btn.dataset.tab === "notions") loadNotions();
     if (btn.dataset.tab === "vocab") loadVocab();
+    if (btn.dataset.tab === "cahier") loadCahier();
     if (btn.dataset.tab === "dictee") loadDictee();
     if (btn.dataset.tab === "tables") loadTables();
     if (btn.dataset.tab === "musique") loadMusique();
@@ -1210,7 +1213,7 @@ async function loadNotions() {
   const derniere = seances.find(s => !s.type || s.type === "jour");
 
   el.innerHTML = `
-    <h3 class="section-title">📚 Mes cours <span>${Object.keys(coursById).length}</span></h3>
+    <h3 class="section-title">📚 Mes cours <span>${Object.values(coursById).filter(c => c.format !== "cahier").length}</span></h3>
     <div class="chapitres">${chapitresDe().map(htmlChapitre).join("")}</div>
     <h3 class="section-title">📈 Ma progression</h3>
     <div class="notions-summary">
@@ -1252,11 +1255,13 @@ function notionsDuCours(id) { return Object.values(notionsById).filter(n => n.co
 function pctDe(notions) { return notions.length ? Math.round(notions.reduce((s, n) => s + (n.niveau || 0), 0) / (notions.length * 5) * 100) : 0; }
 function infoMot(n) { return coursById[n.coursId]?.vocabulaire?.find(x => x.mot === n.label) || null; }
 function categorieMot(n) { return n.categorie || infoMot(n)?.categorie || ""; }
+function couleurMot(n) { return n.couleur || infoMot(n)?.couleur || ""; }
 function ordreRevision(a, b) { return (b.dernierResultat === false) - (a.dernierResultat === false) || (a.niveau || 0) - (b.niveau || 0); }
 
 function chapitresDe() {
   const map = new Map();
   Object.entries(coursById).forEach(([id, c]) => {
+    if (c.format === "cahier") return;
     const cle = chapitreDe(c) || `__${id}`;
     if (!map.has(cle)) map.set(cle, { titre: chapitreDe(c), cours: [] });
     map.get(cle).cours.push([id, c]);
@@ -1408,7 +1413,7 @@ function ouvrirFiche(coursId, sectionVisee = "") {
 // ------------------------------------------------------------
 // TOUT MON VOCABULAIRE : tous les cours, filtres cours / catégorie, ratés d'abord
 // ------------------------------------------------------------
-let vocabFiltre = { cours: "", cat: "" };
+let vocabFiltre = { cours: "", cat: "", coul: "" };
 
 async function chargerCoursNotions() {
   const [progSnap, coursSnap] = await Promise.all([
@@ -1423,7 +1428,7 @@ async function chargerCoursNotions() {
 }
 
 function allerVocab(coursIds = "") {
-  vocabFiltre = { cours: coursIds, cat: "" };
+  vocabFiltre = { cours: coursIds, cat: "", coul: "" };
   document.querySelector('.tab-btn[data-tab="vocab"]')?.click();
 }
 
@@ -1431,7 +1436,10 @@ async function loadVocab() {
   const el = document.getElementById("vocab-list");
   if (!el) return;
   await chargerCoursNotions();
-  const tout = Object.values(notionsById).filter(n => n.type === "vocabulaire" && coursById[n.coursId]);
+  const toutBrut = Object.values(notionsById).filter(n => n.type === "vocabulaire" && coursById[n.coursId]);
+  const horsCahier = new Set(toutBrut.filter(n => coursById[n.coursId].format !== "cahier").map(n => n.label.toLowerCase()));
+  // Les mots du cahier déjà présents dans un cours n'apparaissent qu'une fois, sauf quand on filtre par couleur ou sur le cahier.
+  const tout = toutBrut.filter(n => vocabFiltre.coul || vocabFiltre.cours || coursById[n.coursId].format !== "cahier" || !horsCahier.has(n.label.toLowerCase()));
   if (!tout.length) {
     el.innerHTML = `<div class="panel-info">Pas encore de vocabulaire en ${esc(ui().nom.toLowerCase())} — ajoute un cours pour commencer 📸</div>`;
     return;
@@ -1445,7 +1453,10 @@ async function loadVocab() {
       : opts;
   }).join("");
   const dansCours = vocabFiltre.cours ? new Set(vocabFiltre.cours.split(",")) : null;
-  const parCours = tout.filter(n => !dansCours || dansCours.has(n.coursId));
+  const cahierId = Object.keys(coursById).find(id => coursById[id].format === "cahier");
+  const avecCouleurs = tout.some(couleurMot);
+  if (!avecCouleurs) vocabFiltre.coul = "";
+  const parCours = tout.filter(n => (!dansCours || dansCours.has(n.coursId)) && (!vocabFiltre.coul || couleurMot(n) === vocabFiltre.coul));
   const avecCats = parCours.some(categorieMot);
   const cats = CATS_VOCAB.filter(([k]) => parCours.some(n => (categorieMot(n) || "autre") === k));
   if (!avecCats || !cats.some(([k]) => k === vocabFiltre.cat)) vocabFiltre.cat = "";
@@ -1454,7 +1465,8 @@ async function loadVocab() {
   el.innerHTML = `
     <h3 class="section-title">${esc(LANGUES_UI.includes(matiereCourante) ? "🔤 Tout mon vocabulaire" : `${ui().savoir} — tout`)} <span>${tout.length}</span></h3>
     <div class="vocab-filtres">
-      <select id="vf-cours" aria-label="Cours"><option value="">Tous mes cours</option>${options}</select>
+      <select id="vf-cours" aria-label="Cours"><option value="">Tous mes cours</option>${cahierId ? `<option value="${esc(cahierId)}">📓 Mon cahier d'anglais</option>` : ""}${options}</select>
+      ${avecCouleurs ? `<div class="vf-cats">${[["", "Toutes couleurs"], ["bleu", "🔵 Mots en bleu"], ["rouge", "🔴 Mots en rouge"]].map(([k, l]) => `<button class="vf-cat${vocabFiltre.coul === k ? " actif" : ""}" data-coul="${k}">${l}</button>`).join("")}</div>` : ""}
       ${avecCats ? `<div class="vf-cats">${[["", "Tous"], ...cats].map(([k, l]) => `<button class="vf-cat${vocabFiltre.cat === k ? " actif" : ""}" data-cat="${k}">${l}</button>`).join("")}</div>` : ""}
     </div>
     <div class="vocab-resume"><b>${filtres.length}</b> mot${filtres.length > 1 ? "s" : ""} · ${pctDe(filtres)} % su${rates ? ` · <span class="ko-txt">${rates} raté${rates > 1 ? "s" : ""}, repris en premier</span>` : ""}</div>
@@ -1462,7 +1474,8 @@ async function loadVocab() {
     ${groupesVocab(filtres).map(([t, mots]) => `<div class="exemples-title">${esc(t)} <span class="muted">${mots.length}</span></div><div class="vocab-grid">${[...mots].sort(ordreRevision).map(chipMot).join("")}</div>`).join("")}`;
   const sel = el.querySelector("#vf-cours");
   sel.value = vocabFiltre.cours;
-  sel.addEventListener("change", () => { vocabFiltre = { cours: sel.value, cat: "" }; loadVocab(); });
+  sel.addEventListener("change", () => { vocabFiltre = { cours: sel.value, cat: "", coul: vocabFiltre.coul }; loadVocab(); });
+  el.querySelectorAll("[data-coul]").forEach(b => b.addEventListener("click", () => { vocabFiltre.coul = b.dataset.coul; vocabFiltre.cat = ""; loadVocab(); }));
   el.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => { vocabFiltre.cat = b.dataset.cat; loadVocab(); }));
   el.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => openNotionModal(b.dataset.id)));
   const titre = sel.value ? sel.options[sel.selectedIndex].text : "Tout mon vocabulaire";
@@ -6399,6 +6412,156 @@ function jeuRecitePoesie() {
     updateDoc(doc(db, "coursAnglais", cours.id), { [`suivi.${p.cle}`]: nouveau }).catch(err => console.error("Suivi poésie", err));
   };
   accueil();
+}
+
+// ------------------------------------------------------------
+// MON CAHIER D'ANGLAIS : les cours de la prof retranscrits avec ses couleurs
+// (bleu = vocabulaire, rouge = tournures et règles), à apprendre par cœur.
+// Balisage des lignes : {b:…} bleu, {r:…} rouge ; une ligne qui commence par « ! » est une règle (jamais cachée).
+// ------------------------------------------------------------
+let cahierCache = false;
+
+function cahierCourant() {
+  const id = Object.keys(coursById).find(k => coursById[k].format === "cahier");
+  return id ? { id, ...coursById[id] } : null;
+}
+
+function texteLigneCahier(ligne) {
+  return String(ligne || "").replace(/^!/, "").replace(/\{[rb]:([^}]*)\}/g, "$1");
+}
+
+function htmlLigneCahier(ligne, cacher) {
+  const regle = String(ligne || "").startsWith("!");
+  const corps = esc(String(ligne || "").replace(/^!/, "")).replace(/\{([rb]):([^}]*)\}/g, (_, c, t) => {
+    const cls = c === "b" ? "ca-bleu" : "ca-rouge";
+    return cacher && !regle ? `<button class="${cls} ca-trou" data-trou>${t}</button>` : `<span class="${cls}">${t}</span>`;
+  });
+  return { regle, html: corps };
+}
+
+function motsCouleurCahier(cahier, couleur) {
+  return Object.values(notionsById).filter(n => n.coursId === cahier.id && n.type === "vocabulaire" && couleurMot(n) === couleur);
+}
+
+async function loadCahier() {
+  const el = document.getElementById("cahier-contenu");
+  const eleve = eleveCourant;
+  try { await chargerCoursNotions(); } catch (err) {
+    console.error(err);
+    el.innerHTML = `<div class="panel-info">❌ Impossible de charger le cahier. Recharge la page.</div>`;
+    return;
+  }
+  if (eleve !== eleveCourant || matiereCourante !== "anglais") return;
+  const cahier = cahierCourant();
+  if (!cahier || !Array.isArray(cahier.lecons) || !cahier.lecons.length) {
+    el.innerHTML = `<div class="panel-info">📓 Ton cahier d'anglais n'est pas encore retranscrit. Prends en photo les pages de ton cahier dans « + Un cours » : elles seront recopiées ici avec les couleurs de ta prof.</div>`;
+    return;
+  }
+  const bleus = motsCouleurCahier(cahier, "bleu"), rouges = motsCouleurCahier(cahier, "rouge");
+  const chapitres = [];
+  cahier.lecons.forEach((l, i) => {
+    let g = chapitres.find(c => c.titre === (l.chapitre || ""));
+    if (!g) { g = { titre: l.chapitre || "", lecons: [] }; chapitres.push(g); }
+    g.lecons.push([i, l]);
+  });
+  el.innerHTML = `
+    <div class="ca-hero">
+      <div class="dic-kicker">📓 Mon cahier d'anglais</div>
+      <h2>Les cours de ta prof</h2>
+      <div class="ca-legende"><span class="ca-bleu">en bleu</span> le vocabulaire · <span class="ca-rouge">en rouge</span> les tournures et les règles</div>
+    </div>
+    <div class="ca-recaps">
+      <button class="ca-recap ca-recap-bleu" data-recap="bleu"><span class="tc-emoji">🔵</span><span class="tc-title">Récap des mots en bleu</span><span class="tc-sub">${bleus.length} mots · ${pctDe(bleus)} % su</span></button>
+      <button class="ca-recap ca-recap-rouge" data-recap="rouge"><span class="tc-emoji">🔴</span><span class="tc-title">Récap des mots en rouge</span><span class="tc-sub">${rouges.length} tournures · ${pctDe(rouges)} % su</span></button>
+    </div>
+    ${chapitres.map(g => `
+      <div class="exemples-title">${esc(g.titre || "Leçons")}</div>
+      <div class="ca-lecons">${g.lecons.map(([i, l]) => `<button class="ca-lecon" data-lecon="${i}"><span class="ca-date">${esc(l.date ? new Date(l.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "")}</span><span class="ca-titre">${esc(l.titre)}</span></button>`).join("")}</div>`).join("")}`;
+  el.querySelectorAll("[data-lecon]").forEach(b => b.addEventListener("click", () => ouvrirLeconCahier(cahier, Number(b.dataset.lecon))));
+  el.querySelectorAll("[data-recap]").forEach(b => b.addEventListener("click", () => ouvrirRecapCahier(cahier, b.dataset.recap)));
+}
+
+function lireLignesCahier(lignes, depuis, surFin) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const jeton = {};
+  poesieLecture = jeton;
+  const suivant = i => {
+    if (poesieLecture !== jeton || i >= lignes.length) { if (poesieLecture === jeton) poesieLecture = null; surFin?.(-1); return; }
+    surFin?.(i);
+    const brut = lignes[i];
+    const u = new SpeechSynthesisUtterance(texteLigneCahier(brut));
+    const langue = brut.startsWith("!") ? "fr" : "en";
+    const v = voixPour(langue);
+    if (v) u.voice = v;
+    u.lang = v?.lang || CODES_LANGUE[langue];
+    u.rate = 0.85;
+    const fin = () => { if (poesieLecture === jeton) setTimeout(() => suivant(i + 1), 400); };
+    u.onend = fin;
+    u.onerror = fin;
+    speechSynthesis.speak(u);
+  };
+  suivant(depuis);
+}
+
+function ouvrirLeconCahier(cahier, index) {
+  arreterPoesie();
+  const l = cahier.lecons[index];
+  const date = l.date ? new Date(l.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "";
+  const corps = ouvrirLibre(`<div class="game-head hdr-cahier"><div class="modal-kicker">📓 ${esc(l.chapitre || "Mon cahier")}${date ? ` · ${esc(date)}` : ""}</div><h3>${esc(l.titre)}</h3></div><div class="game-body"></div>`);
+  const body = corps.querySelector(".game-body");
+  const afficher = () => {
+    body.innerHTML = `
+      <div class="ca-outils">
+        <button class="btn-ghost-small${cahierCache ? " actif" : ""}" id="ca-cacher">${cahierCache ? "👀 Tout montrer" : "🙈 Cacher les mots en couleur"}</button>
+        <button class="btn-ghost-small" id="ca-ecouter">🔊 Tout écouter</button>
+      </div>
+      ${cahierCache ? `<div class="astuce">Récite dans ta tête, puis touche un trou pour vérifier.</div>` : ""}
+      <div class="ca-texte">${l.lignes.map((ligne, k) => {
+        const { regle, html } = htmlLigneCahier(ligne, cahierCache);
+        return `<div class="ca-ligne${regle ? " ca-regle" : ""}" data-k="${k}"><span class="ca-ligne-texte">${html}</span><button class="ca-ecoute" data-dire="${k}" title="Écouter">🔊</button></div>`;
+      }).join("")}</div>
+      <div class="ca-nav">
+        ${index > 0 ? `<button class="btn-ghost-small" data-aller="${index - 1}">‹ Leçon d'avant</button>` : "<span></span>"}
+        ${index < cahier.lecons.length - 1 ? `<button class="btn-ghost-small" data-aller="${index + 1}">Leçon suivante ›</button>` : ""}
+      </div>`;
+    const lignesEl = [...body.querySelectorAll(".ca-ligne")];
+    const marquer = i => lignesEl.forEach((x, k) => x.classList.toggle("ca-actif", k === i));
+    body.querySelector("#ca-cacher").addEventListener("click", () => { cahierCache = !cahierCache; arreterPoesie(); afficher(); });
+    body.querySelector("#ca-ecouter").addEventListener("click", () => { if (poesieLecture) { arreterPoesie(); marquer(-1); } else lireLignesCahier(l.lignes, 0, marquer); });
+    body.querySelectorAll("[data-dire]").forEach(b => b.addEventListener("click", () => lireLignesCahier([l.lignes[Number(b.dataset.dire)]], 0, i => marquer(i < 0 ? -1 : Number(b.dataset.dire)))));
+    body.querySelectorAll("[data-trou]").forEach(b => b.addEventListener("click", () => b.classList.add("ca-revele")));
+    body.querySelectorAll("[data-aller]").forEach(b => b.addEventListener("click", () => ouvrirLeconCahier(cahier, Number(b.dataset.aller))));
+  };
+  afficher();
+}
+
+function ouvrirRecapCahier(cahier, couleur) {
+  arreterPoesie();
+  const mots = motsCouleurCahier(cahier, couleur);
+  const titre = couleur === "bleu" ? "🔵 Récap des mots en bleu" : "🔴 Récap des mots en rouge";
+  const ordreLecon = new Map(cahier.lecons.map((l, i) => [l.titre, i]));
+  const parLecon = new Map();
+  mots.forEach(n => {
+    const t = n.theme || infoMot(n)?.theme || "";
+    if (!parLecon.has(t)) parLecon.set(t, []);
+    parLecon.get(t).push(n);
+  });
+  const groupes = [...parLecon.entries()].sort((a, b) => (ordreLecon.get(a[0]) ?? 99) - (ordreLecon.get(b[0]) ?? 99));
+  const corps = ouvrirLibre(`<div class="game-head ${couleur === "bleu" ? "hdr-ca-bleu" : "hdr-ca-rouge"}"><div class="modal-kicker">📓 Mon cahier d'anglais</div><h3>${titre}</h3></div>
+    <div class="game-body">
+      <div class="vocab-resume"><b>${mots.length}</b> ${couleur === "bleu" ? "mots" : "tournures"} · ${pctDe(mots)} % su</div>
+      <div class="theme-actions">${boutonsRevisionVocab("crev")}</div>
+      <label class="ca-masquer"><input type="checkbox" id="ca-masquer-sens"> Cacher le sens (pour me tester)</label>
+      <div class="ca-recap-liste">${groupes.map(([t, ns]) => `
+        <div class="exemples-title">${esc(t || "Autres")}</div>
+        ${ns.map(n => `<div class="ca-recap-ligne"><span class="ca-terme ${couleur === "bleu" ? "ca-bleu" : "ca-rouge"}">${esc(n.label)}</span><span class="ca-sens">${esc(tradDe(n))}</span></div>`).join("")}`).join("")}
+      </div>
+    </div>`);
+  corps.querySelectorAll("[data-crev]").forEach(b => b.addEventListener("click", () => lancerRevisionVocab(b.dataset.crev, titre.replace(/^\S+\s/, ""), mots)));
+  const liste = corps.querySelector(".ca-recap-liste");
+  corps.querySelector("#ca-masquer-sens").addEventListener("change", e => liste.classList.toggle("ca-sens-caches", e.target.checked));
+  liste.querySelectorAll(".ca-sens").forEach(s => s.addEventListener("click", () => s.classList.add("ca-revele")));
 }
 
 window.__appPrete = true;
