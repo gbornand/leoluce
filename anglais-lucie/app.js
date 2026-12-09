@@ -1213,6 +1213,7 @@ async function loadNotions() {
   const derniere = seances.find(s => !s.type || s.type === "jour");
 
   el.innerHTML = `
+    ${Object.values(coursById).some(c => c.format === "cahier") ? `<button class="ca-acces" id="ca-acces"><span class="ca-acces-emoji">📓</span><span><b>Mon cahier ${matiereCourante === "espagnol" ? "d'espagnol" : "d'anglais"}</b><br><span class="ca-acces-sous">Les cours de ta prof, avec les mots en couleurs, à apprendre par cœur</span></span><span class="ca-acces-fleche">›</span></button>` : ""}
     <h3 class="section-title">📚 Mes cours <span>${Object.values(coursById).filter(c => c.format !== "cahier").length}</span></h3>
     <div class="chapitres">${chapitresDe().map(htmlChapitre).join("")}</div>
     <h3 class="section-title">📈 Ma progression</h3>
@@ -6465,6 +6466,7 @@ async function loadCahier() {
     if (!g) { g = { titre: l.chapitre || "", lecons: [] }; chapitres.push(g); }
     g.lecons.push([i, l]);
   });
+  chapitres.reverse().forEach(g => g.lecons.reverse());
   el.innerHTML = `
     <div class="ca-hero">
       <div class="dic-kicker">📓 Mon cahier ${deLangue}</div>
@@ -6550,7 +6552,7 @@ function ouvrirRecapCahier(cahier, couleur) {
     if (!parLecon.has(t)) parLecon.set(t, []);
     parLecon.get(t).push(n);
   });
-  const groupes = [...parLecon.entries()].sort((a, b) => (ordreLecon.get(a[0]) ?? 99) - (ordreLecon.get(b[0]) ?? 99));
+  const groupes = [...parLecon.entries()].sort((a, b) => (ordreLecon.get(b[0]) ?? -1) - (ordreLecon.get(a[0]) ?? -1));
   const corps = ouvrirLibre(`<div class="game-head ${couleur === "bleu" ? "hdr-ca-bleu" : "hdr-ca-rouge"}"><div class="modal-kicker">📓 Mon cahier ${matiereCourante === "espagnol" ? "d'espagnol" : "d'anglais"}</div><h3>${titre}</h3></div>
     <div class="game-body">
       <div class="vocab-resume"><b>${mots.length}</b> ${couleur === "bleu" ? "mots" : "tournures"} · ${pctDe(mots)} % su</div>
@@ -6566,5 +6568,7 @@ function ouvrirRecapCahier(cahier, couleur) {
   corps.querySelector("#ca-masquer-sens").addEventListener("change", e => liste.classList.toggle("ca-sens-caches", e.target.checked));
   liste.querySelectorAll(".ca-sens").forEach(s => s.addEventListener("click", () => s.classList.add("ca-revele")));
 }
+
+document.addEventListener("click", (e) => { if (e.target.closest("#ca-acces")) document.querySelector('.tab-btn[data-tab="cahier"]')?.click(); });
 
 window.__appPrete = true;
