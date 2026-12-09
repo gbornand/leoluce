@@ -6560,7 +6560,7 @@ function ouvrirLeconCahier(cahier, index) {
 
 let recapEtat = { chapitre: "", sens: false, mot: false };
 
-function ouvrirRecapCahier(cahier, couleur, chapitre = recapEtat.chapitre) {
+function ouvrirRecapCahier(cahier, couleur, chapitre = null) {
   arreterPoesie();
   const tousMots = motsCouleurCahier(cahier, couleur);
   const titre = couleur === "bleu" ? "🔵 Récap des mots en bleu" : "🔴 Récap des mots en rouge";
@@ -6568,7 +6568,7 @@ function ouvrirRecapCahier(cahier, couleur, chapitre = recapEtat.chapitre) {
   const chapitreDeLecon = new Map(cahier.lecons.map(l => [l.titre, l.chapitre || ""]));
   const themeDe = n => n.theme || infoMot(n)?.theme || "";
   const chapitres = [...new Set(cahier.lecons.map(l => l.chapitre || ""))].reverse().filter(c => tousMots.some(n => chapitreDeLecon.get(themeDe(n)) === c));
-  if (chapitre && !chapitres.includes(chapitre)) chapitre = "";
+  if (chapitre === null || (chapitre && !chapitres.includes(chapitre))) chapitre = chapitres[0] || "";
   recapEtat.chapitre = chapitre;
   const mots = tousMots.filter(n => !chapitre || chapitreDeLecon.get(themeDe(n)) === chapitre);
   const parLecon = new Map();
