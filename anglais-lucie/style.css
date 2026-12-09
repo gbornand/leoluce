@@ -1195,3 +1195,12 @@ body:has(#modal-libre:not([hidden])) .po-texte { visibility: hidden; }
 .ca-mots-caches .ca-terme { color: transparent !important; background: #e9e5fb; border-radius: 6px; cursor: pointer; min-width: 80px; }
 .ca-mots-caches .ca-terme.ca-bleu.ca-revele { color: #1f5fd6 !important; background: transparent; }
 .ca-mots-caches .ca-terme.ca-rouge.ca-revele { color: #d6332a !important; background: transparent; }
+.vo-ligne { cursor: pointer; align-items: center; }
+.vo-neutre { font-weight: 700; color: #2d2a4a; }
+.ca-mots-caches .ca-terme.vo-neutre.ca-revele { color: #2d2a4a !important; background: transparent; }
+.vo-pt { width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
+.vo-pt.lvl-ok { background: #2e9d6a; }
+.vo-pt.lvl-mid { background: #f0a020; }
+.vo-pt.lvl-low { background: #d6d2ea; }
+.vo-rate { margin-left: auto; font-size: 11px; font-weight: 800; color: #b3123a; background: #ffe9e6; border-radius: 999px; padding: 1px 8px; }
+.vo-liste { background: #fff; border-radius: 18px; padding: 6px 16px 12px; margin-top: 8px; }

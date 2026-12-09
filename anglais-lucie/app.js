@@ -1415,6 +1415,13 @@ function ouvrirFiche(coursId, sectionVisee = "") {
 // TOUT MON VOCABULAIRE : tous les cours, filtres cours / catégorie, ratés d'abord
 // ------------------------------------------------------------
 let vocabFiltre = { cours: "", cat: "", coul: "" };
+let vocabCache = { sens: false, mot: false };
+
+function ligneVocab(n) {
+  const st = statutNiveau(n.niveau || 0);
+  const c = couleurMot(n);
+  return `<div class="ca-recap-ligne vo-ligne" data-id="${esc(n.id)}"><span class="vo-pt ${st.cls}" title="${esc(st.label)}"></span><span class="ca-terme ${c === "bleu" ? "ca-bleu" : c === "rouge" ? "ca-rouge" : "vo-neutre"}">${esc(n.label)}</span><span class="ca-sens">${esc(tradDe(n))}</span>${n.dernierResultat === false ? `<span class="vo-rate">raté</span>` : ""}</div>`;
+}
 
 async function chargerCoursNotions() {
   const [progSnap, coursSnap] = await Promise.all([
@@ -1472,13 +1479,23 @@ async function loadVocab() {
     </div>
     <div class="vocab-resume"><b>${filtres.length}</b> mot${filtres.length > 1 ? "s" : ""} · ${pctDe(filtres)} % su${rates ? ` · <span class="ko-txt">${rates} raté${rates > 1 ? "s" : ""}, repris en premier</span>` : ""}</div>
     <div class="theme-actions">${boutonsRevisionVocab("vrev")}</div>
-    ${groupesVocab(filtres).map(([t, mots]) => `<div class="exemples-title">${esc(t)} <span class="muted">${mots.length}</span></div><div class="vocab-grid">${[...mots].sort(ordreRevision).map(chipMot).join("")}</div>`).join("")}`;
+    <div class="ca-masquers"><label class="ca-masquer"><input type="checkbox" id="vo-cache-sens"${vocabCache.sens ? " checked" : ""}> Cacher le sens</label><label class="ca-masquer"><input type="checkbox" id="vo-cache-mot"${vocabCache.mot ? " checked" : ""}> Cacher le mot</label></div>
+    <div class="astuce">Coche une case pour te tester, puis touche un trou pour vérifier. Sinon, touche un mot pour ouvrir sa fiche.</div>
+    <div class="ca-recap-liste vo-liste${vocabCache.sens ? " ca-sens-caches" : ""}${vocabCache.mot ? " ca-mots-caches" : ""}">${groupesVocab(filtres).map(([t, mots]) => `<div class="exemples-title">${esc(t)} <span class="muted">${mots.length}</span></div>${[...mots].sort(ordreRevision).map(ligneVocab).join("")}`).join("")}</div>`;
   const sel = el.querySelector("#vf-cours");
   sel.value = vocabFiltre.cours;
   sel.addEventListener("change", () => { vocabFiltre = { cours: sel.value, cat: "", coul: vocabFiltre.coul }; loadVocab(); });
   el.querySelectorAll("[data-coul]").forEach(b => b.addEventListener("click", () => { vocabFiltre.coul = b.dataset.coul; vocabFiltre.cat = ""; loadVocab(); }));
   el.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => { vocabFiltre.cat = b.dataset.cat; loadVocab(); }));
-  el.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => openNotionModal(b.dataset.id)));
+  const liste = el.querySelector(".vo-liste");
+  el.querySelector("#vo-cache-sens").addEventListener("change", e => { vocabCache.sens = e.target.checked; liste.classList.toggle("ca-sens-caches", vocabCache.sens); });
+  el.querySelector("#vo-cache-mot").addEventListener("change", e => { vocabCache.mot = e.target.checked; liste.classList.toggle("ca-mots-caches", vocabCache.mot); });
+  liste.querySelectorAll("[data-id]").forEach(ligne => ligne.addEventListener("click", e => {
+    const cible = e.target.closest(".ca-terme, .ca-sens");
+    const cache = cible && ((cible.classList.contains("ca-sens") && vocabCache.sens) || (cible.classList.contains("ca-terme") && vocabCache.mot));
+    if (cache && !cible.classList.contains("ca-revele")) { cible.classList.add("ca-revele"); return; }
+    if (!vocabCache.sens && !vocabCache.mot) openNotionModal(ligne.dataset.id);
+  }));
   const titre = sel.value ? sel.options[sel.selectedIndex].text : "Tout mon vocabulaire";
   el.querySelectorAll("[data-vrev]").forEach(b => b.addEventListener("click", () => lancerRevisionVocab(b.dataset.vrev, titre, filtres)));
 }
