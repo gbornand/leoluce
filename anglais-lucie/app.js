@@ -6543,6 +6543,7 @@ function ouvrirLeconCahier(cahier, index) {
         const { regle, html } = htmlLigneCahier(ligne, cahierCache);
         return `<div class="ca-ligne${regle ? " ca-regle" : ""}" data-k="${k}"><span class="ca-ligne-texte">${html}</span><button class="ca-ecoute" data-dire="${k}" title="Écouter">🔊</button></div>`;
       }).join("")}</div>
+      ${Array.isArray(l.questions) && l.questions.length ? `<div class="ca-questions"><div class="exemples-title">❓ Questions</div>${l.questions.map((q, k) => `<div class="ca-q"><div class="ca-q-texte">${k + 1}. ${esc(q.q)}</div><button class="btn-ghost-small ca-voir" data-rep="${k}">Voir la réponse</button><div class="ca-rep" hidden>✅ ${esc(q.r)}</div></div>`).join("")}</div>` : ""}
       <div class="ca-nav">
         ${index > 0 ? `<button class="btn-ghost-small" data-aller="${index - 1}">‹ Leçon d'avant</button>` : "<span></span>"}
         ${index < cahier.lecons.length - 1 ? `<button class="btn-ghost-small" data-aller="${index + 1}">Leçon suivante ›</button>` : ""}
@@ -6553,6 +6554,7 @@ function ouvrirLeconCahier(cahier, index) {
     body.querySelector("#ca-ecouter").addEventListener("click", () => { if (poesieLecture) { arreterPoesie(); marquer(-1); } else lireLignesCahier(l.lignes, 0, marquer); });
     body.querySelectorAll("[data-dire]").forEach(b => b.addEventListener("click", () => lireLignesCahier([l.lignes[Number(b.dataset.dire)]], 0, i => marquer(i < 0 ? -1 : Number(b.dataset.dire)))));
     body.querySelectorAll("[data-trou]").forEach(b => b.addEventListener("click", () => b.classList.add("ca-revele")));
+    body.querySelectorAll("[data-rep]").forEach(b => b.addEventListener("click", () => { b.nextElementSibling.hidden = false; b.hidden = true; }));
     body.querySelectorAll("[data-aller]").forEach(b => b.addEventListener("click", () => ouvrirLeconCahier(cahier, Number(b.dataset.aller))));
   };
   afficher();

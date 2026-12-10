@@ -181,4 +181,4 @@ const SENS = {
   },
 };
 
-module.exports = { lecons, SENS };
+module.exports = { lecons: [...lecons, ...require("./entrainement-dst.js").slice().reverse()], SENS };
